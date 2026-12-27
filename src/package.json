@@ -1,0 +1,9 @@
+{
+  "name": "yonayona",
+  "private": true,
+  "dependencies": {
+    "@fontsource/dela-gothic-one": "6.0.0",
+    "mqtt": "5.18.1",
+    "tweetnacl": "1.0.3"
+  }
+}

@@ -1,0 +1,12 @@
+/* ===== 三分割脱出：チーム対抗の画面 ===== */
+const teamLobby=host=>{const T=teamsOf(V);return`<div class="tboxes">${T.map((t,i)=>`<div class="tbox" style="--tc:${TN[i][1]}"><h3>${TN[i][0]}<small>${t.filter(p=>!isBot(p)).length}人</small></h3>${t.map(id=>{const p=V.players.find(p=>p.id===id),ok=p&&(host||id===me.pid);return`<button class="${p?'':'cpu'} ${p&&!p.on?'off':''}" ${ok?`data-team="${id}"`:'disabled'}>${p?esc(p.name):'CPU'}${id===me.pid?'<small>（あなた）</small>':''}</button>`}).join('')}</div>`).join('')}</div>${host?'<button data-do="tshuf" style="width:100%;margin-top:8px">チームをくじ引きで決め直す</button>':''}`};
+const trows=(tv,o)=>tv.list.map((t,i)=>`<div class="trow ${i===tv.me&&!V.watch?'me':''}" style="--tc:${TN[i][1]}"><b>${TN[i][0]}</b><span class="ttr">${[...Array(o.max).keys()].map(j=>`<i class="${j<t.d?'ok':''}"></i>`).join('')}</span><em>${t.ok?'脱出！':t.out?'時間切れ':`${t.d}／${o.max}`}</em>${o.full?`<small>${t.all.map(p=>isBot(p)?'CPU':esc(nm(p))).join('・')}　まちがい${t.miss}回</small>`:''}</div>`).join('');
+{const E=UI.escape,M0=E.mount,D=E.draw;
+E.mount=function(){M0.call(this);if(V.g.tv)$('board').parentElement.insertAdjacentHTML('beforebegin','<div id="tbar"></div>')};
+E.draw=function(g,role){const tv=g.tv;if(!tv)return D.call(this,g,role);
+  const now=tv.list.map(t=>t.d),old=ui.td;ui.td=now;const news=old&&!g.over?tv.list.map((t,i)=>i!==tv.me&&now[i]>old[i]?`${TN[i][0]}が${now[i]}部屋目を突破！`:'').filter(Boolean):[];const outs=tv.list.map(t=>t.out);if(ui.to&&!g.over)outs.forEach((x,i)=>x&&!ui.to[i]&&i!==tv.me&&news.push(`${TN[i][0]}は時間切れ！`));ui.to=outs;
+  if(g.over){put('tbar','');this.clock();const top=g.over.teams,mine=!V.watch&&top.includes(tv.me);
+    put('board',`<div class="res"><h3>${top.length>1?'引き分け！':TN[top[0]][0]+'の勝ち！'}</h3><p>${esc(g.over.why)}。${mine&&top.length===1?'あなたのチームの勝利です！':''}</p><div class="tres">${trows(tv,{max:g.max,full:1})}</div>${againHTML()}${R?'<button data-do="reteam">チームをくじ引きで変えて、もう1回</button>':''}</div>`);head('ゲーム終了',$('ti').textContent);put('panel','');return}
+  put('tbar',trows(tv,{max:g.max}));
+  if(g.out){this.clock();put('board',`<div class="res"><h3>時間切れ…</h3><p>${now[tv.me]}部屋まで突破しました。ほかのチームの決着を待っています。全チームが時間切れなら、進んだ部屋の数で勝負が決まります。</p></div>`);head('待機中',$('ti').textContent);put('panel','');return}
+  D.call(this,g,role);if(news.length)toast((g.log&&ui.tl!==g.log.id&&old&&ui.tl!==undefined?g.log.t+'\n':'')+news.join('\n'));ui.tl=g.log?.id??null}}
