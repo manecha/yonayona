@@ -116,6 +116,9 @@ button.chip:hover{border-color:var(--bg)}
 .all thead th{border:0}
 .all td span{display:inline-block;min-width:28px;border-radius:6px;font-weight:800}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;z-index:9;max-width:90vw}
+#how{border:0;border-radius:18px;padding:0 18px 22px;width:min(620px,96vw);max-width:none;max-height:90dvh;margin:auto;background:#fff;color:#14183a;font-size:15px;line-height:1.7}#how::backdrop{background:rgba(10,12,40,.65)}
+.howtop{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0 10px;border-bottom:2px solid #14183a;z-index:1}.howtop h2{font-size:21px;margin:0}
+#how h3{font-size:18px;margin:20px 0 6px;border-bottom:3px solid var(--sun);padding-bottom:3px}#how ul,#how ol{padding-left:1.4em;margin:0}#how li{margin:5px 0}#how p{margin:6px 0}#how dt{font-weight:800;margin-top:10px}#how dd{margin:0}
 </style>
 </head>
 <body>
@@ -125,6 +128,7 @@ button.chip:hover{border-color:var(--bg)}
     <div>
       <h1>このTier、<br>なんの表？</h1>
       <p class="lead">ひとりがお題にそってTier表を作り、みんなで当てる通話用ゲーム。2〜12人くらいで遊べます。</p>
+      <button data-do="how" style="margin-top:12px">くわしい遊び方を読む</button>
     </div>
     <div class="paper stack">
       <label for="name">あなたの名前<input id="name" maxlength="12" autocomplete="off" placeholder="10文字くらいまで"></label>
@@ -140,6 +144,34 @@ button.chip:hover{border-color:var(--bg)}
   <div class="stairs" id="stairs" aria-hidden="true"></div>
 </main>
 
+<dialog id="how" aria-labelledby="howt">
+  <div class="howtop"><h2 id="howt">くわしい遊び方</h2><button data-do="howclose">閉じる</button></div>
+  <h3>どんなゲーム？</h3>
+  <p>1人が、お題にそってS〜Dの表（Tier表）を作り、ほかの人が当てます。作る人は順番に交代します。部屋をつくった人が、毎回どちらの遊び方にするか選びます。</p>
+  <h3>表の見方</h3>
+  <ul><li>Sが一番上、次にA、B、C、Dの順です。</li><li>同じランクの中では、左にあるものほど上です。</li><li>何を基準に「上」とするかは、お題と作る人しだいです。</li></ul>
+  <h3>お題当て（お題は秘密）</h3>
+  <ol><li>作る人が、3つの候補からお題を選びます。別の候補を出したり、自分で書いたりもできます。</li><li>作る人が、言葉をランクに置いていきます。置いた様子は、すぐ全員に見えます。</li><li>ほかの人は、何の表か分かったら答えを書いて送ります。</li><li>作る人が「○ 正解」「△ おしい」「× ちがう」を選びます。お題と同じ言葉なら、自動で正解になります。</li><li>作る人が「答えを発表して終わる」を押すと終わりです。</li></ol>
+  <p><b>点数</b>　1番目に当てた人は3点、2番目は2点、3番目からは1点。作る人は、当てた人の数だけ点が入ります。</p>
+  <h3>ランク当て（お題は公開）</h3>
+  <ol><li>作る人がお題を決めると、全員に見えます。</li><li>作る人が言葉を2つ以上置きます。できあがるまで、中身は見えません。</li><li>「出題する」を押すと、置いた言葉だけがばらばらに出ます。</li><li>ほかの人は、作る人がどのランクに置いたかを予想します。全部置いたら「この予想で決定」。</li><li>全員がそろうと答え合わせです。</li></ol>
+  <p><b>点数</b>　言葉1つごとに、ぴったりなら2点、1つ違いなら1点。作る人には点は入りません。</p>
+  <h3>細かいルール</h3>
+  <dl>
+    <dt>何回まで答えられる？</dt><dd>何回でも。ただし、判定が出るまで次の答えは送れません。</dd>
+    <dt>ほかの人の答えは見える？</dt><dd>「おしい」と「ちがう」の答えは全員に見えます。判定待ちの答えと、正解した答えは、まだ当てていない人には見えません。</dd>
+    <dt>作る人は、置いたあとに直せる？</dt><dd>直せます。動かす、並べかえる、書き直す、消す、のどれもできます。お題当てでは、動かした様子がそのままヒントになります。</dd>
+    <dt>判定をまちがえたら？</dt><dd>終わる前なら、何度でも選び直せます。</dd>
+    <dt>予想の順番は点に入る？</dt><dd>入りません。ランクだけで決まります。同じランクの中の左右は関係ありません。</dd>
+    <dt>予想を送らない人がいるときは？</dt><dd>1人でも送っていれば、作る人か部屋をつくった人が「待たずに答え合わせ」を押せます。</dd>
+    <dt>作る人がいなくなったら？</dt><dd>部屋をつくった人が「この回をとばして次の人へ」を押せます。</dd>
+    <dt>置ける言葉の数は？</dt><dd>40個まで。1つは30文字までです。</dd>
+    <dt>いつ終わる？</dt><dd>決まった回数はありません。点数は部屋を閉じるまでたまり、部屋をつくった人が0に戻せます。</dd>
+  </dl>
+  <h3>コツ</h3>
+  <ul><li>お題当てでは、最初の1つを何にするかで難しさが変わります。</li><li>通話で「なんでそれがDなの？」と聞くと、ヒントになります。</li></ul>
+  <button class="go" data-do="howclose" style="width:100%;margin-top:18px">閉じる</button>
+</dialog>
 <main id="play" class="wrap" hidden>
   <div id="bar"></div>
   <div id="game">
@@ -631,7 +663,7 @@ const shareText=()=>/^https?:/.test(location.protocol)?location.href.split('#')[
 function bar(){
   if(!V)return;
   const lost=!netUp()?'ネットにつなぎ直しています…':!me.host&&Date.now()-lastGot>20000?'部屋をつくった人の応答を待っています…（その人がページを開いていれば戻ります）':'';
-  put('bar',`<span class="big">部屋 ${esc(V.room)}</span><button data-do="copy">${/^https?:/.test(location.protocol)?'招待リンクをコピー':'コードをコピー'}</button>${
+  put('bar',`<span class="big">部屋 ${esc(V.room)}</span><button data-do="copy">${/^https?:/.test(location.protocol)?'招待リンクをコピー':'コードをコピー'}</button><button data-do="how">遊び方</button>${
     leaving?'<button data-do="leave">本当に出る</button><button data-do="stay">もどる</button>':'<button data-do="ask">部屋を出る</button>'}${lost?`<div id="net" role="status">${lost}</div>`:''}`);
 }
 
@@ -826,6 +858,7 @@ const DO={
   save(){const a=document.createElement('a');a.href=shot.url;a.download=shot.name;document.body.append(a);a.click();a.remove()},
   share(){navigator.share({files:[new File([shot.blob],shot.name,{type:'image/png'})]}).catch(e=>{if(e.name!=='AbortError')DO.save()})},
   copyimg(){navigator.clipboard.write([new ClipboardItem({'image/png':shot.blob})]).then(()=>toast('画像をコピーしました'),()=>toast('コピーできませんでした。保存をお使いください。'))},
+  how(){const d=$('how');d.showModal();d.scrollTop=0},howclose(){$('how').close()},
   ask(){leaving=true;bar()},stay(){leaving=false;bar()},leave(){leave()},
   mode(v){act1({t:'mode',m:v})},theme(v){act1({t:'theme',text:v})},
   cur(v){cur=v;render();$('word')?.focus({preventScroll:true})},moveto(v){place(sel,v)},unsel(){sel=null;render()},

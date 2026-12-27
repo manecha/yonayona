@@ -129,7 +129,7 @@ GAMES.page={...cCommon,
   deal(G){G.d=cDeal(G,deck_(G.c.jk),Math.min(G.c.hand,Math.floor(40/G.all.length)));for(const p of G.all)G.h[p].sort(cSort.su);G.p=[];do{const t=G.d.pop();G.p=[...G.p,t];if(crk(t)&&![1,2,8,11].includes(crk(t))&&t<52)break}while(1);if(G.p.length>1){G.d=shuf([...G.d,...G.p.slice(0,-1)]);G.p=G.p.slice(-1)}G.suit=null;G.dir=1;G.add=0;G.one=null;G.fin=[];G.drew=0;G.phase='play';G.cur=G.cur||pick(G.all);cSay(G,`{${G.cur}}から。同じマークか同じ数字を出す`,'deal')},
   can(G,c){const t=G.p.at(-1);if(G.add)return crk(c)===2||c>51;if(c>51||crk(c)===8)return true;return csu(c)===(G.suit??csu(t))||crk(c)===crk(t)&&t<52},
   take(G,p,n){const o=[];for(let i=0;i<n;i++){if(!G.d.length){const t=G.p.pop();G.d=shuf(G.p);G.p=[t];if(!G.d.length)break}o.push(G.d.pop())}G.h[p]=[...G.h[p],...o].sort(cSort.su);return o.length},
-  step(G,n=1){for(let i=0;i<n;i++){const l=G.all,k=l.indexOf(G.cur);G.cur=l[(k+G.dir+l.length)%l.length]}G.drew=0},
+  step(G,n=1){for(let i=0;i<n;i++){const l=G.all,k=l.indexOf(G.cur);G.cur=l[(k+G.dir+l.length)%l.length]}G.drew=0;if(G.one?.p===G.cur)G.one=null},
   act(G,p,a){if(a.k==='next')return cNextR(G,a,()=>this.deal(G));if(G.phase!=='play'||!G.h[p])return false;
     if(a.k==='one'){if(G.one?.p!==p)return false;G.one=null;cSay(G,`{${p}}「ページワン！」`,'up',{p});return true}
     if(a.k==='catch'){if(!G.one||G.one.p===p)return false;const t=G.one.p;G.one=null;this.take(G,t,2);coS(G,p,'cat');cSay(G,`{${p}}「言ってない！」　{${t}}は2枚引く`,'bad',{p});return true}
