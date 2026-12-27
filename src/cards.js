@@ -2,7 +2,7 @@
    札は 0〜51（13枚ずつ ♠♥♦♣）、52・53 はジョーカー */
 const crk=c=>c>51?0:c%13+1,csu=c=>c>51?4:Math.floor(c/13),RKT=['JOKER','A','2','3','4','5','6','7','8','9','10','J','Q','K'],SUT=['♠','♥','♦','♣','★'];
 const ctx_=c=>c>51?'ジョーカー':SUT[csu(c)]+RKT[crk(c)];
-const CARDG=['fugo','baba','shichi','doubt','shinkei','page','poker','bj','speed'];
+const CARDG=['last','fugo','baba','shichi','doubt','shinkei','page','poker','bj','speed'];
 const deck_=(j=0)=>shuf([...Array(52+j).keys()]);
 const cBase=(g,solo,duo,c)=>({...base3(g,solo,duo),c,max:c.rounds||1,h:{},log:[],lid:0,fin:[],cur:null,dly:0});
 // できごと（t の {人} は画面で名前になる）
@@ -113,14 +113,14 @@ GAMES.doubt={...cCommon,
 /* ---------- 神経衰弱 ---------- */
 GAMES.shinkei={...cCommon,
   init(solo,duo,c){const G=cBase('shinkei',solo,duo,c);this.deal(G);G.cur=pick(G.all);return G},
-  deal(G){const rs=shuf([...Array(26).keys()]).slice(0,G.c.pairs).flatMap(i=>{const r=i%13,s=i<13?[0,3]:[1,2];return[s[0]*13+r,s[1]*13+r]});G.t=shuf(rs).map(c=>({c,by:null}));G.op=[];G.mem={};G.pr=Object.fromEntries(G.all.map(p=>[p,0]));G.phase='play';G.cur=G.cur||pick(G.all);G.h={};cSay(G,`{${G.cur}}から。2枚めくって、同じ数字ならもらえる`,'deal')},
+  deal(G){const rs=shuf([...Array(26).keys()]).slice(0,G.c.pairs).flatMap(i=>{const r=i%13,s=i<13?[0,3]:[1,2];return[s[0]*13+r,s[1]*13+r]});G.t=shuf(rs).map(c=>({c,by:null}));G.op=[];G.mem={};G.pr=Object.fromEntries(G.all.map(p=>[p,0]));G.sd=1+rint(1e9);G.phase='play';G.cur=G.cur||pick(G.all);G.h={};cSay(G,`{${G.cur}}から。2枚めくって、同じ数字ならもらえる`,'deal')},
   act(G,p,a){if(a.k==='next')return cNextR(G,a,()=>this.deal(G));if(G.phase!=='play'||G.cur!==p||a.k!=='flip'||G.op.length>1)return false;const x=G.t[a.i];if(!x||x.by||G.op.includes(a.i))return false;G.op.push(a.i);for(const b of G.all)if(isBot(b)&&Math.random()<G.c.lv)(G.mem[b]=G.mem[b]||{})[a.i]=1;cSay(G,`{${p}}：${ctx_(x.c)}`,'flip',{p});
     if(G.op.length===2){const[i,j]=G.op;if(crk(G.t[i].c)===crk(G.t[j].c)){G.t[i].by=G.t[j].by=p;G.pr[p]++;coS(G,p,'pa');G.st=(G.st||0)+1;cSay(G,`{${p}}が${RKT[crk(x.c)]}をそろえた！${G.st>1?`　${G.st}れんぞく`:''}`,'pair',{p});G.op=[];if(G.t.every(t=>t.by)){const o=[...G.all].sort((a,b)=>G.pr[b]-G.pr[a]);cRank(G,o,'');const v=G.gain;for(const q of G.all){G.pts[q]+=G.pr[q]-v[q];v[q]=G.pr[q]}G.why='全部めくった'}}else{G.st=0;G.until=Date.now()+G.c.show*1000}}return true},
   time(G,now){if(G.phase!=='play'||G.op.length<2||now<G.until)return false;G.op=[];G.cur=cNext(G,G.cur,()=>1);return true},
   waiting(G){return G.op.length>1?[]:cCommon.waiting(G)},
   bot(G,p){const m=G.mem[p]||{},o=G.t.map((t,i)=>i).filter(i=>!G.t[i].by&&!G.op.includes(i)),kn=o.filter(i=>m[i]);if(G.op.length){const r=crk(G.t[G.op[0]].c),i=kn.find(i=>crk(G.t[i].c)===r);return{k:'flip',i:i??pick(o.filter(i=>!m[i]).length?o.filter(i=>!m[i]):o)}}
     for(const i of kn)if(kn.some(j=>j!==i&&crk(G.t[j].c)===crk(G.t[i].c)))return{k:'flip',i};const u=o.filter(i=>!m[i]);return{k:'flip',i:pick(u.length?u:o)}},
-  view(G,p){return cView(G,p,{t:G.t.map((t,i)=>({by:t.by,c:t.by||G.op.includes(i)||G.over||p==='god'?t.c:null,o:G.op.includes(i)?1:0})),pr:G.pr,n:null,hand:null})}
+  view(G,p){return cView(G,p,{t:G.t.map((t,i)=>({by:t.by,c:t.by||G.op.includes(i)||G.over||p==='god'?t.c:null,o:G.op.includes(i)?1:0})),pr:G.pr,sd:G.sd,n:null,hand:null})}
 };
 
 /* ---------- ページワン ---------- */
@@ -153,13 +153,13 @@ function pkEval(h){const r=h.map(c=>(crk(c)+11)%13+2).sort((a,b)=>b-a),by={};r.f
 const pkCmp=(a,b)=>{for(let i=0;i<6;i++){const d=(a.s[i]||0)-(b.s[i]||0);if(d)return d}return 0};
 GAMES.poker={...cCommon,
   init(solo,duo,c){const G=cBase('poker',solo,duo,c);for(const p of G.all)G.pts[p]=c.chip;G.dl=rint(G.all.length);this.deal(G);return G},
-  deal(G){G.in=G.all.filter(p=>G.pts[p]>0);G.d=deck_();G.dis=[];for(const p of G.all)G.h[p]=G.in.includes(p)?G.d.splice(0,5).sort(cSort.rk):[];G.put=Object.fromEntries(G.all.map(p=>[p,0]));G.fold=[];G.ch={};G.res=null;G.open=0;const an=Math.min(G.c.ante,...G.in.map(p=>G.pts[p]));for(const p of G.in)this.pay(G,p,an);G.st=1;G.phase='play';G.dl=(G.dl+1)%G.all.length;cSay(G,`参加料${an}枚ずつ。${G.round}回戦`,'coin');this.bet(G)},
+  deal(G){G.in=G.all.filter(p=>G.pts[p]>0);G.d=deck_();G.dis=[];for(const p of G.all)G.h[p]=G.in.includes(p)?G.d.splice(0,5).sort(cSort.rk):[];G.put=Object.fromEntries(G.all.map(p=>[p,0]));G.fold=[];G.ch={};G.res=null;G.open=0;const an=Math.min(G.c.ante,...G.in.map(p=>G.pts[p]));for(const p of G.in)this.pay(G,p,an);G.st=1;G.nc=0;G.phase='play';G.dl=(G.dl+1)%G.all.length;cSay(G,`参加料${an}枚ずつ。${G.round}回戦`,'coin');this.bet(G)},
   pay(G,p,n){n=Math.min(n,G.pts[p]);G.pts[p]-=n;G.put[p]+=n;return n},
   live(G){return G.in.filter(p=>!G.fold.includes(p))},
   bet(G){G.acted=[];G.rs=0;G.lv=Math.max(...Object.values(G.put));const l=this.live(G).filter(p=>G.pts[p]>0);if(l.length<2&&l.every(p=>G.put[p]>=G.lv)){this.next(G);return}G.cur=cNext(G,G.all[G.dl],p=>l.includes(p))},
-  next(G){G.cur=null;if(this.live(G).length<2)return this.show(G);if(G.st===1){G.st=2;G.phase='draw';cSay(G,'いらない札を交換しよう','deal')}else this.show(G)},
+  next(G){G.cur=null;if(this.live(G).length<2)return this.show(G);if(G.nc<G.c.chg){G.nc++;G.st++;G.ch={};G.phase='draw';cSay(G,`いらない札を交換しよう${G.c.chg>1?`（${G.nc}/${G.c.chg}回目）`:''}`,'deal')}else this.show(G)},
   act(G,p,a){if(a.k==='next')return cNextR(G,a,()=>{if(G.all.filter(p=>G.pts[p]>0).length<2){G.max=G.round;rankOver(G,'チップが1人に集まった')}else this.deal(G)});
-    if(G.phase==='draw'){if(a.k!=='chg'||G.ch[p]!=null||!this.live(G).includes(p))return false;const v=[...new Set(a.v||[])].filter(c=>G.h[p].includes(c));if(G.d.length<v.length){G.d.push(...shuf(G.dis));G.dis=[]}G.h[p]=[...G.h[p].filter(c=>!v.includes(c)),...G.d.splice(0,v.length)].sort(cSort.rk);G.dis.push(...v);G.ch[p]=v.length;cSay(G,`{${p}}：${v.length?`${v.length}枚交換`:'交換しない'}`,'card',{p});if(this.live(G).every(x=>G.ch[x]!=null)){G.phase='play';G.st=2;this.bet(G)}return true}
+    if(G.phase==='draw'){if(a.k!=='chg'||G.ch[p]!=null||!this.live(G).includes(p))return false;const v=[...new Set(a.v||[])].filter(c=>G.h[p].includes(c));if(G.d.length<v.length){G.d.push(...shuf(G.dis));G.dis=[]}G.h[p]=[...G.h[p].filter(c=>!v.includes(c)),...G.d.splice(0,v.length)].sort(cSort.rk);G.dis.push(...v);G.ch[p]=v.length;cSay(G,`{${p}}：${v.length?`${v.length}枚交換`:'交換しない'}`,'card',{p});if(this.live(G).every(x=>G.ch[x]!=null)){G.phase='play';G.st++;this.bet(G)}return true}
     if(G.phase!=='play'||G.cur!==p)return false;const need=G.lv-G.put[p];
     if(a.k==='fold'){G.fold.push(p);cSay(G,`{${p}}：降りる`,'pass',{p})}
     else if(a.k==='call'){const n=this.pay(G,p,need);cSay(G,`{${p}}：${need?`${n}枚で受ける${G.pts[p]?'':'（全部！）'}`:'様子を見る'}`,need?'coin':'pass',{p})}
@@ -173,7 +173,7 @@ GAMES.poker={...cCommon,
   bot(G,p){const h=G.h[p],e=pkEval(h),cnt={};h.forEach(c=>cnt[crk(c)]=(cnt[crk(c)]||0)+1);
     if(G.phase==='draw'){if(e.k>3)return{k:'chg',v:e.k===7?h.filter(c=>cnt[crk(c)]===1).slice(0,0):[]};const su=[0,1,2,3].find(s=>h.filter(c=>csu(c)===s).length===4);if(e.k<2&&su!=null)return{k:'chg',v:h.filter(c=>csu(c)!==su)};let v=h.filter(c=>cnt[crk(c)]===1);if(e.k===0)v=[...h].sort((a,b)=>((crk(b)+11)%13)-((crk(a)+11)%13)).slice(2);return{k:'chg',v}}
     const need=G.lv-G.put[p],pow=e.k+(e.s[1]||0)/15,bl=Math.random();if(pow>2.600+G.rs*.7&&bl<.75||bl<.07)return G.rs<3&&G.pts[p]>need?{k:'raise',m:pow>4?2:1}:{k:'call'};if(!need)return{k:'call'};if(pow+Math.random()*1.3>.7+need/G.c.step*.45)return{k:'call'};return{k:'fold'}},
-  view(G,p){const sh=G.phase==='show'||G.over,l=this.live(G);return cView(G,p,{put:G.put,pot:Object.values(G.put).reduce((a,b)=>a+b,0),lv:G.lv,need:G.put[p]!=null?Math.min(G.lv-G.put[p],G.pts[p]):0,can:G.rs<4,step:G.c.step,fold:G.fold,ch:G.ch,st:G.st,in:G.in,res:G.res,rank:G.h[p]?.length===5?pkEval(G.h[p]).n:null,hs:p==='god'||sh&&!G.res?.alone?Object.fromEntries(G.all.map(x=>[x,p==='god'||l.includes(x)?G.h[x]:[]])):null})}
+  view(G,p){const sh=G.phase==='show'||G.over,l=this.live(G);return cView(G,p,{put:G.put,pot:Object.values(G.put).reduce((a,b)=>a+b,0),lv:G.lv,need:G.put[p]!=null?Math.min(G.lv-G.put[p],G.pts[p]):0,can:G.rs<4,step:G.c.step,fold:G.fold,ch:G.ch,st:G.st,nc:G.nc,in:G.in,res:G.res,rank:G.h[p]?.length===5?pkEval(G.h[p]).n:null,hs:p==='god'||sh&&!G.res?.alone?Object.fromEntries(G.all.map(x=>[x,p==='god'||l.includes(x)?G.h[x]:[]])):null})}
 };
 
 /* ---------- ブラックジャック ---------- */

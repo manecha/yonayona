@@ -4,7 +4,7 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),lum=h=>{const[r,g,b]=rg
 const mix=(h,k,to=0)=>'#'+rgb(h).map(v=>Math.round(v+(to-v)*k).toString(16).padStart(2,'0')).join('');
 const eyeC=h=>lum(h)<.34?'#fff':'#101935',lineC=h=>lum(h)>.62?mix(h,.4):h; // 目の色／白い紙に描く線の色
 const colOf=id=>{if(isBot(id))return['#A9B4D0','#8794B4','#C7CFE2'][(+id.slice(3)-1)%3];const c=V?.players.find(p=>p.id===id)?.col;return c!=null?COLS[c][1]:'#8794B4'};
-const pico=(c,s=26,h=0,tall=0)=>{const t=h||tall;return`<svg class="pico" viewBox="${t?'-42 -84 84 126':'-41 -50 82 92'}" width="${s}" height="${t?s*1.5:s*92/82}" aria-hidden="true">${pawn(0,0,.98,c,3)}${hatG(h)}</svg>`};
+const pico=(c,s=26,h=0,tall=0,cl=0)=>{const t=h||tall;return`<svg class="pico" viewBox="${tall===2?'-42 -84 84 150':t?'-42 -84 84 126':'-41 -50 82 92'}" width="${s}" height="${tall===2?s*150/84:t?s*1.5:s*92/82}" aria-hidden="true">${pawn(0,0,.98,c,3)}${clG(cl)}${hatG(h)}</svg>`};
 const swatch=(sel,used={})=>`<div class="sw18" role="group" aria-label="自分の色">${COLS.map(([n,c],i)=>`<button type="button" data-col="${i}" class="${sel===i?'on':''}" aria-pressed="${sel===i}" aria-label="${n}${used[i]?`（${esc(used[i])}が使用中）`:''}" ${used[i]?'disabled':''}>${pico(c,34)}<small>${used[i]?esc(used[i]):n}</small></button>`).join('')}</div>`;
 let myCol=null;const getCol=()=>{if(myCol==null){const c=disk('col');myCol=c>=0&&c<18&&c!=null?c:Math.floor(Math.random()*18)}return myCol};
 // 部屋の中で同じ色が重ならないようにする（先にいた人が優先）

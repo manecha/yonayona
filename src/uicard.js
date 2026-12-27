@@ -72,8 +72,14 @@ mkc('doubt',{
     head(sh?`${nm(g.fin[0])}の勝ち！`:cl?mine?'みんなが疑っています':`${nm(L.p)}を信じる？`:me_?`「${RKT[g.want]}」を出す番`:`${nm(g.cur)}の番`,this.end(g));this.panel(g)},
   tap(a,d,g){if(a==='sel')return this.toggle(+d.c,4);if(a==='play')act({k:'play',v:ui.sel});if(a==='ok')act({k:'ok'});if(a==='doubt')act({k:'doubt'});this.next(a,g)}});
 
+/* 神経衰弱のバラバラ配置：部屋主が決めた番号から、全員が同じ並びを作る。重なりすぎないように、少しずつ押し広げる */
+const SHL={};function shLay(sd,n){const k=sd+'_'+n;if(SHL[k])return SHL[k];let s=sd>>>0;const r=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const W=100,H=118,R=Math.sqrt(.66*W*H/n/Math.PI),w=R*1.28,m=w*.78,l=[...Array(n)].map(()=>[m+r()*(W-2*m),m+r()*(H-2*m),Math.round(r()*360)]);
+  for(let q=0;q<260;q++)for(let i=0;i<n;i++){for(let j=0;j<i;j++){const dx=l[i][0]-l[j][0]||.01,dy=l[i][1]-l[j][1]||.01,d=Math.hypot(dx,dy),o=2*R-d;if(o>0){const f=o*.32/d;l[i][0]+=dx*f;l[i][1]+=dy*f;l[j][0]-=dx*f;l[j][1]-=dy*f}}l[i][0]=Math.min(W-m,Math.max(m,l[i][0]));l[i][1]=Math.min(H-m,Math.max(m,l[i][1]))}
+  return SHL[k]={w:+w.toFixed(2),l:l.map(([x,y,a])=>[+x.toFixed(2),+(y/H*100).toFixed(2),a])}}
 mkc('shinkei',{
   draw(g){this.begin(g,g.round+g.phase);const me_=cMe(g),sh=g.phase==='show',no=g.t.filter(t=>t.o).length;this.seats(g,p=>`<em>${g.pr[p]}組</em>`,{no:1});if(g.over)return this.panel(g);const N=g.t.length,cl=N<=16?4:N<=24?6:N<=36?6:N<=42?7:8;const sn=ui.sn=ui.sn||{};
+    if(g.c.lay==='mess'){const{w,l}=shLay(g.sd,N);put('cf',(sh?this.rank(g):'')+`<div class="shm" style="--mw:${w}">${g.t.map((t,i)=>`<span class="${t.by?'gone':t.o?'opn':''}" style="left:${l[i][0]}%;top:${l[i][1]}%;transform:translate(-50%,-50%) rotate(${l[i][2]}deg)">${t.by?`<i class="pc got" style="--g:${colOf(t.by)}"><span class="md"><b>${RKT[crk(t.c)]}</b></span></i>`:pcH(t.c,t.o&&!sn[i]?'flipin':'',me_&&!t.o&&no<2?`data-a="flip" data-i="${i}"`:'')}</span>`).join('')}</div>`)}else
     put('cf',(sh?this.rank(g):'')+`<div class="shk" style="--c:${cl};--d:${N<=24?8:N<=40?10:13}">${g.t.map((t,i)=>t.by?`<i class="pc got" style="--g:${colOf(t.by)}"><span class="md"><b>${RKT[crk(t.c)]}</b></span></i>`:pcH(t.c,t.o&&!sn[i]?'flipin':'',me_&&!t.o&&no<2?`data-a="flip" data-i="${i}"`:'')).join('')}</div>`);ui.sn=Object.fromEntries(g.t.map((t,i)=>[i,t.o]));
     put('cm','');put('ch','');put('cb',sh?nextBtn(g,g.round>=g.max):'');head(sh?`${nm(g.fin[0])}の勝ち！`:no>1?'はずれ…場所をおぼえて！':me_?no?'もう1枚めくる':'あなたの番。1枚めくる':`${nm(g.cur)}の番`,`残り${g.t.filter(t=>!t.by).length/2}組　${this.end(g)}`);this.panel(g)},
   tap(a,d,g){if(a==='flip')act({k:'flip',i:+d.i});this.next(a,g)}});
@@ -93,7 +99,7 @@ mkc('poker',{
     put('cf',`<div class="fld pot"><small>${sh?'山分けしたチップ':'出ているチップ'}</small><p class="big">${chip(sh?g.res.pot:g.pot)}</p>${sh?`<b>${g.res.w.map(p=>esc(nm(p))).join('と')}の勝ち${g.res.alone?'（ほかの人は全員降りた）':''}</b>`:''}</div>`+(g.hs?this.shown(g,p=>g.res?.ev?.[p]?`　<b>${g.res.ev[p]}</b>${g.res.w.includes(p)?'　勝ち！':''}`:''):''));
     const h=g.hand||[],fo=g.fold.includes(m);put('cm',h.length&&!sh&&!V.watch?`<p class="clue ${fo?'':'hot'}">${fo?'この回は降りました':`今の役：${g.rank}`}</p>`:'');put('ch',h.length&&!(sh&&g.hs?.[m])?this.hand(h,c=>`big ${fo?'dim':''}`,c=>dr&&g.ch[m]==null&&!fo?'data-a="sel"':'disabled style="opacity:1"'):'');const n=ui.sel.length;
     put('cb',sh?nextBtn(g,g.round>=g.max):V.watch?'':dr&&g.wait.includes(m)?btn('chg',n?`選んだ${n}枚を交換する`:'交換しない'):me_?`<div class="row pkb">${btn('fold','降りる',{c:'',d:!g.need})}${btn('call',g.need?`受ける（${g.need}枚）`:'様子を見る',{c:'on2'})}${g.can&&g.pts[m]>g.need?btn('raise',`${g.lv>g.c.ante&&g.need?'上げる':'賭ける'} ＋${g.step}`,{c:'',x:'data-m="1"'})+btn('raise',`＋${g.step*2}`,{c:'',x:'data-m="2"'}):''}</div>`:'');
-    head(sh?`${g.res.w.map(nm).join('と')}の勝ち！`:dr?g.wait.includes(m)&&!V.watch?'いらない札を選ぶ':'札を交換しています':me_?'あなたの番':`${nm(g.cur)}の番`,this.end(g));this.panel(g)},
+    head(sh?`${g.res.w.map(nm).join('と')}の勝ち！`:dr?(g.wait.includes(m)&&!V.watch?'いらない札を選ぶ':'札を交換しています')+(g.c.chg>1?`（${g.nc}/${g.c.chg}）`:''):me_?'あなたの番':`${nm(g.cur)}の番`,this.end(g));this.panel(g)},
   tap(a,d,g){if(a==='sel')return this.toggle(+d.c,5);if(a==='chg')act({k:'chg',v:ui.sel});if(a==='fold'||a==='call')act({k:a});if(a==='raise')act({k:a,m:+d.m});this.next(a,g)}});
 
 mkc('bj',{
