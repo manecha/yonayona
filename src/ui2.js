@@ -1,7 +1,6 @@
 /* ===== 3人ゲームの画面 ===== */
-const PCOL=['#E23D28','#1D5BD8','#12907B','#8A4FD0','#B5690A','#C2407F','#55750F','#4A5A78'];
-const pcol=(g,p)=>PCOL[g.all.indexOf(p)]||'#8794B4';
-const dot=(g,p)=>`<i class="pd" style="background:${pcol(g,p)}">${init1(p)}</i>`;
+const pcol=(g,p)=>colOf(p);
+const dot=(g,p)=>isBot(p)?`<i class="pd" style="background:${colOf(p)};color:#101935">${init1(p)}</i>`:`<i class="pd pw" title="${esc(nm(p))}">${pico(colOf(p),26)}</i>`;
 const ptsHTML=(g,done)=>`<div class="pts">${g.all.map(p=>`<div class="${done&&g.done?.[p]?'ok':''}">${dot(g,p)}<span>${esc(nm(p))}</span>${g.pts?`<b>${g.pts[p]}点</b>`:''}${done?`<small>${g.done?.[p]?'決定':'考え中'}</small>`:''}</div>`).join('')}</div>`;
 const nextBtn=(g,last)=>V.watch?'':`<button class="go" data-a="next">${last?'結果を見る':'次へ'}</button>`;
 const againHTML=()=>R?`<button class="go" data-do="again">もう1回</button><button data-do="tolobby">ゲームを選び直す</button>`:`<p class="clue">${esc(nm(V.host))}さんが次を選んでいます</p>`;
@@ -108,7 +107,7 @@ UI.draw={
     const u=ui,s=$('ds');u.p=null;u.sent=-1;
     const at=e=>{const b=s.getBoundingClientRect();return[(e.clientX-b.left)/b.width*300,(e.clientY-b.top)/b.height*300].map(v=>Math.max(0,Math.min(300,v)))};
     const can=()=>{const g=V?.g;return g?.g==='draw'&&!V.watch&&!g.over&&g.who===me.pid&&u.sent!==g.round*100+g.st.length};
-    s.onpointerdown=e=>{if(!can()||u.p)return;e.preventDefault();try{s.setPointerCapture(e.pointerId)}catch{}u.id=e.pointerId;u.p=[...at(e)];u.len=0;$('dl').setAttribute('stroke',pcol(V.g,me.pid));this.live()};
+    s.onpointerdown=e=>{if(!can()||u.p)return;e.preventDefault();try{s.setPointerCapture(e.pointerId)}catch{}u.id=e.pointerId;u.p=[...at(e)];u.len=0;$('dl').setAttribute('stroke',lineC(pcol(V.g,me.pid)));this.live()};
     s.onpointermove=e=>{if(!u.p||e.pointerId!==u.id||u.len>=V.g.c.ink)return;const[x,y]=at(e),n=u.p.length,d=Math.hypot(x-u.p[n-2],y-u.p[n-1]);if(d<3)return;u.len+=d;u.p.push(x,y);this.live()};
     s.onpointerup=e=>{if(!u.p||e.pointerId!==u.id)return;const g=V.g,p=u.p;u.p=null;if(!can()){this.live();return}if(p.length<4)p.push(p[0]+.5,p[1]+.5);u.sent=g.round*100+g.st.length;act({k:'st',r:g.round,n:g.st.length,p:thin(p).map(v=>Math.round(v))})};
     s.onpointercancel=()=>{u.p=null;this.live()}},
@@ -118,7 +117,7 @@ UI.draw={
     $('board').classList.toggle('hide',!!g.over);
     if(ui.ks!==g.round*100+g.st.length+(show?50:0)){ui.ks=g.round*100+g.st.length+(show?50:0);if(!ui.p)this.live()}
     put('dw',show?`<div class="q"><small>${g.res.ok?`${g.gu.length>1?`${esc(nm(g.res.by))}が`:''}${g.st.length}画で正解！　＋${g.res.n}点`:'残念、0点'}</small>${esc(g.word)}</div>`:g.word?`<div class="q"><small>お題${play?`（描く人だけの秘密）`:''}</small>${esc(g.word)}</div>`:`<div class="q"><small>${gus}さんが当てる番</small>何の絵か、声で答えよう</div>`);
-    put('dg',g.st.map((s,i)=>`<polyline points="${s.join(' ')}" fill="none" stroke="${pcol(g,g.pair[i%2])}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`).join(''));
+    put('dg',g.st.map((s,i)=>`<polyline points="${s.join(' ')}" fill="none" stroke="${lineC(pcol(g,g.pair[i%2]))}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`).join(''));
     put('dk',show?nextBtn(g,g.round>=g.max):mine?'<div class="ink"><i id="ink"></i></div><p class="sub">指やマウスで1本だけ線を引く。離すと次の人の番。バーは、あと引ける長さ。</p>':'');
     const n=g.st.length;
     head(g.over?'ゲーム終了':show?(g.res.ok?'正解！':'正解は…'):mine?'あなたが1画描く番':g.who?`${nm(g.who)}が描いています`:'もう描けません。答えは？',`${g.round}/${g.max}枚　合計${g.total}点`);
@@ -136,7 +135,7 @@ UI.bid={
   draw(g){
     const play=!V.watch,c=g.rs[g.round-1],nx=g.rs[g.round],show=g.phase==='show',B=BR[c.r],mh=g.hand[my()];let h='';
     if(!g.over){h=`<div class="rulec ${c.r===7?'bomb':''}"><div><b>${B[0]}</b><p>${B[1]}</p></div><strong>${c.r===7?'−':'＋'}${c.n}</strong></div>${nx?`<p class="sub">次の回：${BR[nx.r][0]}（${nx.r===7?'−':'＋'}${nx.n}点）</p>`:g.round>=g.max?'<p class="sub">これが最後の回です。</p>':''}`;
-      if(show||V.watch?.as==='god'){const v=g.all.map(p=>g.bet[p]);h+=`<div class="bets">${g.all.map(p=>{const x=g.bet[p],dup=x&&v.filter(y=>y===x).length>1;return`<div class="${show&&g.res.who===p?'win':show&&dup?'dup':''}"><span class="card" style="color:${pcol(g,p)}">${x||'？'}</span><small>${esc(nm(p))}${show&&dup?'<br>かぶり':show&&g.res.who===p?`<br>${g.res.d>0?'＋':'−'}${Math.abs(g.res.d)}点`:''}</small></div>`}).join('')}</div>`;if(show)h+=nextBtn(g,g.round>=g.max)}
+      if(show||V.watch?.as==='god'){const v=g.all.map(p=>g.bet[p]);h+=`<div class="bets">${g.all.map(p=>{const x=g.bet[p],dup=x&&v.filter(y=>y===x).length>1;return`<div class="${show&&g.res.who===p?'win':show&&dup?'dup':''}"><span class="card" style="color:${lineC(pcol(g,p))}">${x||'？'}</span><small>${esc(nm(p))}${show&&dup?'<br>かぶり':show&&g.res.who===p?`<br>${g.res.d>0?'＋':'−'}${Math.abs(g.res.d)}点`:''}</small></div>`}).join('')}</div>`;if(show)h+=nextBtn(g,g.round>=g.max)}
       else if(mh)h+=`<div class="hand10">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button ${play&&mh.includes(n)?`data-a="bet" data-v="${n}"`:'disabled'} class="${mh.includes(n)?'':'used'} ${g.bet[my()]===n?'on2':''}">${n}</button>`).join('')}</div>`}
     put('board',h);
     head(g.over?'ゲーム終了':show?(g.res.who?(g.res.d>0?`${nm(g.res.who)}が${g.res.d}点獲得`:`${nm(g.res.who)}に爆弾！`):'だれも得点なし'):g.bet[my()]&&play?waitText(V.g):'出す数字を選ぶ',`${g.round}/${g.max}回`);
