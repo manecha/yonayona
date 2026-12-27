@@ -21,7 +21,7 @@ GAMES.odd={
     if(G.phase==='vote'&&a.k==='vote'){if(a.v==='none'&&G.c.same==='no')return false;if(a.v!=='none'&&(!G.all.includes(a.v)||a.v===p))return false;G.vote[p]=a.v;
       if(G.all.every(x=>G.vote[x])){const g=G.gain=Object.fromEntries(G.all.map(x=>[x,0])),truth=G.odd||'none';
         for(const x of G.all){if(x===G.odd)continue;if(G.vote[x]===truth)g[x]+=G.c.hit;else if(G.odd)g[G.odd]+=G.c.fool}
-        for(const x of G.all)G.pts[x]+=g[x];G.phase='show'}return true}
+        for(const x of G.all){G.pts[x]+=g[x];if(g[x])coS(G,x,x===G.odd?'fo':'hit',x===G.odd?g[x]/G.c.fool:1)}G.phase='show'}return true}
     if(G.phase==='show'&&a.k==='next'&&a.r===G.round){if(G.round>=G.max)rankOver(G,`${G.max}問おわり`);else{G.round++;this.set(G)}return true}
     return false},
   view(G,p){const v={g:'odd',all:G.all,pts:G.pts,phase:G.phase,round:G.round,max:G.max,t:G.t,unit:G.unit,mine:(p===G.odd?G.B:G.A).q,done:Object.fromEntries(G.all.map(x=>[x,G.phase==='ans'?G.ans[x]!=null:!!G.vote[x]])),my:G.phase==='ans'?G.ans[p]:G.vote[p]};
@@ -65,7 +65,7 @@ GAMES.escape={
   init(solo,duo,c,K){const G={...base3('escape',solo,duo),c,phase:'play',max:c.rooms,limit:c.limit,miss:0,log:''};const hs=shuf(G.all.filter(human));const kinds=K||pickKinds(KINDS.filter(k=>c[k]),c.rooms);
     G.rooms=kinds.map((k,i)=>{const R=ROOMG[k](G.all.length),inp=(hs.length?hs:G.all)[i%(hs.length||3)];return{k,...R,roles:[inp,...shuf(G.all.filter(p=>p!==inp))]}});G.end=Date.now()+G.limit*1000;return G},
   pen(G,t){const s=G.c.pen;G.miss++;G.end-=s*1000;G.log={t:t+(s?`　残り時間が${s}秒へった`:''),id:Math.random()}},
-  clear(G){const n=RN[G.rooms[G.round-1].k];G.log={t:`「${n}」を突破！`,id:Math.random()};if(G.round>=G.max){const l=Math.max(0,Math.ceil((G.end-Date.now())/1000));G.left=l;G.phase='over';G.over={win:'coop',ok:true,why:`残り${Math.floor(l/60)}分${l%60}秒で脱出した。まちがいは${G.miss}回`}}else G.round++},
+  clear(G){const rm=G.rooms[G.round-1],n=RN[rm.k];if(!this.every(rm)&&!(PZ[rm.k]?.live&&!rm.in))coS(G,rm.roles[0],'ky');G.solved=(G.solved||0)+1;G.log={t:`「${n}」を突破！`,id:Math.random()};if(G.round>=G.max){const l=Math.max(0,Math.ceil((G.end-Date.now())/1000));G.left=l;G.phase='over';G.over={win:'coop',ok:true,why:`残り${Math.floor(l/60)}分${l%60}秒で脱出した。まちがいは${G.miss}回`,rep:{star:l>=G.limit*.35&&G.miss<2?3:l>=G.limit*.15||!G.miss?2:1,m:[l*100-G.miss,`残り${Math.floor(l/60)}分${l%60}秒`],aw:coAw(G,[['鍵あけ名人','ky',n=>`答えを${n}回通した`]])}}}else G.round++},
   act(G,p,a){if(G.phase!=='play'||a.r!==G.round)return false;const r=G.rooms[G.round-1];
     if(r.k==='same'){if(a.k!=='sel'||!r.info[r.roles.indexOf(p)]?.cards.includes(a.v))return false;r.sel[p]=a.v;if(G.all.every(x=>r.sel[x]!=null)){if(G.all.every(x=>r.sel[x]===r.ans))this.clear(G);else{r.sel={};this.pen(G,'印がそろっていない！')}}return true}
     if(PZ[r.k]?.all){const i=r.roles.indexOf(p);if(a.k!=='sel'||i<0||!r.cards[i].includes(a.v))return false;r.sel=r.sel||{};r.sel[p]=a.v;if(G.all.every(x=>r.sel[x]!=null)){const v=r.roles.map(x=>r.sel[x]),ok=PZ[r.k].ok?PZ[r.k].ok(r,v):r.k==='sum'?v.reduce((a,b)=>a+b,0)===r.ans:v.every((x,j)=>x===r.sol[j]);if(ok)this.clear(G);else{r.sel={};this.pen(G,PZ[r.k].msg?PZ[r.k].msg(r,v):r.k==='sum'?`合計は${v.reduce((a,b)=>a+b,0)}だった！`:'掟をやぶった人がいる！')}}return true}
@@ -97,15 +97,16 @@ function popFake(G,obj){const w=WORDS[G.w],now=[...Object.values(G.def),...G.use
 function freshIn(key,pool,n){let u=USED[key]||(typeof disk!=='undefined'&&disk('u_'+key))||[],c=shuf(pool.filter(i=>!u.includes(i)));if(c.length<n){u=u.filter(i=>!pool.includes(i));c=[...c,...shuf(pool.filter(i=>!c.includes(i)))]}const r=c.slice(0,n);u=[...u,...r];USED[key]=u;if(typeof disk!=='undefined')disk('u_'+key,u);return r}
 GAMES.dict={
   init(solo,duo,c){const G={...base3('dict',solo,duo),c,max:c.rounds,ws:freshIn('dic',[...WORDS.keys()].filter(i=>c['g_'+WORDS[i][2]]),c.rounds),fk:[]};this.set(G);return G},
-  set(G){Object.assign(G,{phase:'write',w:G.ws[G.round-1],def:{},used:[],opts:null,ch:{},gain:null})},
+  set(G){Object.assign(G,{phase:'write',w:G.ws[G.round-1],def:{},used:[],opts:null,ch:{},lk:{},gain:null})},
   act(G,p,a){if(!G.all.includes(p))return false;
     if(G.phase==='write'&&a.k==='def'){const t=String(a.v||'').replace(/\s+/g,' ').trim().replace(/[。．.]+$/,'').slice(0,40);if(t.length<2)return false;G.def[p]=t;
       if(G.all.every(x=>G.def[x])){G.opts=shuf([...G.all.map(x=>({t:G.def[x],by:x})),{t:WORDS[G.w][1],by:'real'},...Array.from({length:G.c.decoy},()=>({...popFake(G,1),by:'game'}))]);G.phase='pick'}return true}
     if(G.phase==='pick'&&a.k==='pick'){const o=G.opts[a.i];if(!o||o.by===p)return false;G.ch[p]=a.i;
-      if(G.all.every(x=>G.ch[x]!=null)){const g=G.gain=Object.fromEntries(G.all.map(x=>[x,0]));for(const x of G.all){const b=G.opts[G.ch[x]].by;if(b==='real')g[x]+=G.c.hit;else if(b!=='game')g[b]+=G.c.fool}for(const x of G.all)G.pts[x]+=g[x];G.phase='show'}return true}
-    if(G.phase==='show'&&a.k==='next'&&a.r===G.round){if(G.round>=G.max)rankOver(G,`${G.max}つの言葉が終わった`);else{G.round++;this.set(G)}return true}return false},
+      if(G.all.every(x=>G.ch[x]!=null)){const g=G.gain=Object.fromEntries(G.all.map(x=>[x,0]));for(const x of G.all){const b=G.opts[G.ch[x]].by;if(b==='real'){g[x]+=G.c.hit;coS(G,x,'re')}else if(b!=='game'){g[b]+=G.c.fool;coS(G,b,'fo')}}for(const x of G.all)G.pts[x]+=g[x];G.phase='show'}return true}
+    if(G.phase==='show'&&a.k==='like'){const o=G.opts[a.i];if(!o||o.by===p||o.by==='real'||o.by==='game')return false;G.lk[p]=G.lk[p]===a.i?null:a.i;return true}
+    if(G.phase==='show'&&a.k==='next'&&a.r===G.round){for(const x of G.all)if(G.lk[x]!=null)coS(G,G.opts[G.lk[x]].by,'lk');if(G.round>=G.max)rankOver(G,`${G.max}つの言葉が終わった`);else{G.round++;this.set(G)}return true}return false},
   view(G,p){const v={g:'dict',all:G.all,pts:G.pts,phase:G.phase,round:G.round,max:G.max,word:WORDS[G.w][0],genre:G.c.hint||G.phase==='show'||G.over?DG[WORDS[G.w][2]]:'',my:G.phase==='write'?G.def[p]:G.ch[p],done:Object.fromEntries(G.all.map(x=>[x,G.phase==='write'?!!G.def[x]:G.ch[x]!=null]))};
-    if(G.opts){const end=G.phase==='show'||G.over||p==='god';v.opts=G.opts.map(o=>end?o:{t:o.t,mine:o.by===p});if(end){v.ch=G.ch;v.gain=G.gain}if(G.phase==='show'||G.over){v.note=WORDS[G.w][3];v.dia=WORDS[G.w][2]==='hogen'}}return v},
+    if(G.opts){const end=G.phase==='show'||G.over||p==='god';v.opts=G.opts.map(o=>end?o:{t:o.t,mine:o.by===p});if(end){v.ch=G.ch;v.gain=G.gain;v.lk=G.lk}if(G.phase==='show'||G.over){v.note=WORDS[G.w][3];v.dia=WORDS[G.w][2]==='hogen'}}return v},
   waiting(G){return G.phase==='write'?G.all.filter(x=>!G.def[x]):G.phase==='pick'?G.all.filter(x=>G.ch[x]==null):[]},
   bot(G,p){if(G.phase==='write')return{k:'def',v:popFake(G)};return{k:'pick',i:pick([...G.opts.keys()].filter(i=>G.opts[i].by!==p))}}
 };
@@ -114,7 +115,7 @@ GAMES.dict={
 const drPts=(n,m)=>n<=Math.max(1,Math.floor(m*.3))?5:n<=Math.floor(m*.5)?4:n<=Math.floor(m*.72)?3:2;
 GAMES.draw={
   need:2,
-  init(solo,duo,c){const G={...base3('draw',solo,duo),c,max:c.rounds,total:0,ds:fresh('drw',DRAWS.length,c.rounds*(1+c.swap)),hist:[]};G.hs=shuf(G.all.filter(human));this.set(G);return G},
+  init(solo,duo,c){const G={...base3('draw',solo,duo),c,max:c.rounds,total:0,ds:freshIn('drw',[...DRAWS.keys()].filter(i=>c.lv==='all'||(i<DRAWN[0]?'easy':i<DRAWN[1]?'mid':'hard')===c.lv),c.rounds*(1+c.swap)),hist:[]};G.hs=shuf(G.all.filter(human));this.set(G);return G},
   set(G){const h=G.hs,n=h.length,i=G.round-1,flip=Math.floor(i/n)%2;let o;if(n<G.all.length)o=G.all.filter(x=>x!==h[i%n]);else o=[h[(i+1)%n],h[(i+2)%n]];if(flip)o.reverse();Object.assign(G,{phase:'draw',gu:G.all.filter(x=>!o.includes(x)),pair:o,word:DRAWS[G.ds[(G.round-1)*(1+G.c.swap)]],swap:G.c.swap,st:[],res:null})},
   who:G=>G.pair[G.st.length%2],
   act(G,p,a){
@@ -122,10 +123,10 @@ GAMES.draw={
     if(G.phase!=='draw'||a.r!==G.round)return false;
     if(a.k==='st'&&p===this.who(G)&&G.st.length<G.c.max&&a.n===G.st.length){const q=(Array.isArray(a.p)?a.p:[]).slice(0,1200).map(v=>Math.max(0,Math.min(300,Math.round(+v)||0)));if(q.length<2||q.length%2)return false;G.st.push(q);return true}
     if(a.k==='swap'&&G.pair.includes(p)&&G.swap&&!G.st.length){G.swap--;G.word=DRAWS[G.ds[(G.round-1)*(1+G.c.swap)+G.c.swap-G.swap]];return true}
-    if(a.k==='ok'&&G.pair.includes(p)&&G.st.length){const n=drPts(G.st.length,G.c.max),by=G.gu.includes(a.by)?a.by:G.gu.length===1?G.gu[0]:null;if(!by)return false;G.total+=n;G.res={ok:1,n,by};G.phase='show';G.hist.push({w:G.word,n,by});return true}
-    if(a.k==='give'){G.res={ok:0,n:0};G.phase='show';G.hist.push({w:G.word,n:0});return true}
+    if(a.k==='ok'&&G.pair.includes(p)&&G.st.length){const n=drPts(G.st.length,G.c.max),by=G.gu.includes(a.by)?a.by:G.gu.length===1?G.gu[0]:null;if(!by)return false;G.total+=n;G.res={ok:1,n,by};G.phase='show';coS(G,by,'hit');for(const x of G.pair)coS(G,x,'art',n);G.hist.push({w:G.word,n,by,st:G.st,pair:G.pair});return true}
+    if(a.k==='give'){G.res={ok:0,n:0};G.phase='show';G.hist.push({w:G.word,n:0,st:G.st,pair:G.pair});return true}
     return false},
-  view(G,p){return{g:'draw',all:G.all,phase:G.phase,round:G.round,max:G.max,total:G.total,gu:G.gu,pair:G.pair,who:G.phase==='draw'&&G.st.length<G.c.max?this.who(G):null,st:G.st,res:G.res,swap:G.swap&&!G.st.length,word:!G.gu.includes(p)||G.phase!=='draw'?G.word:null,hist:G.hist}},
+  view(G,p){return{g:'draw',all:G.all,phase:G.phase,round:G.round,max:G.max,total:G.total,gu:G.gu,pair:G.pair,who:G.phase==='draw'&&G.st.length<G.c.max?this.who(G):null,st:G.st,res:G.res,swap:G.swap&&!G.st.length,word:!G.gu.includes(p)||G.phase!=='draw'?G.word:null,hist:G.over?G.hist:[]}},
   waiting(G){return G.phase==='draw'&&G.st.length<G.c.max?[this.who(G)]:[]},
   bot(G,p){let x=60+rint(180),y=60+rint(180),a=Math.random()*6.3;const q=[x,y],n=6+rint(12),t=(Math.random()-.5)*.9;for(let i=0;i<n;i++){a+=t;x+=Math.cos(a)*14;y+=Math.sin(a)*14;q.push(x,y)}return{k:'st',r:G.round,n:G.st.length,p:q}}
 };
@@ -133,17 +134,23 @@ GAMES.draw={
 /* ---------- 9. かぶったら負け ---------- */
 const BR=[ // [名前,説明,有効な数字,勝者の選び方]
  ['大きい者勝ち','一番大きい数字が得点',()=>1,l=>Math.max(...l)],['小さい者勝ち','一番小さい数字が得点',()=>1,l=>Math.min(...l)],['奇数の夜','奇数だけ有効。一番大きい奇数が得点',n=>n%2===1,l=>Math.max(...l)],['偶数の夜','偶数だけ有効。一番大きい偶数が得点',n=>n%2===0,l=>Math.max(...l)],
- ['5以下の庭','5以下だけ有効。その中で一番大きい数字が得点',n=>n<=5,l=>Math.max(...l)],['6以上の塔','6以上だけ有効。その中で一番小さい数字が得点',n=>n>=6,l=>Math.min(...l)],['まんなか','かぶらなかった数字のうち、真ん中が得点。3つ以上残らないと全員0点（偶数個なら大きいほう）',()=>1,l=>l.length>2?[...l].sort((a,b)=>a-b)[l.length>>1]:null],['ばくだん','一番大きい数字が減点！　かぶれば助かる',()=>1,l=>Math.max(...l)]];
+ ['5以下の庭','5以下だけ有効。その中で一番大きい数字が得点',n=>n<=5,l=>Math.max(...l)],['6以上の塔','6以上だけ有効。その中で一番小さい数字が得点',n=>n>=6,l=>Math.min(...l)],['まんなか','かぶらなかった数字のうち、真ん中が得点。3つ以上残らないと全員0点（偶数個なら大きいほう）',()=>1,l=>l.length>2?[...l].sort((a,b)=>a-b)[l.length>>1]:null],['ばくだん','一番大きい数字が減点！　かぶれば助かる',()=>1,l=>Math.max(...l)],
+ ['二番手の夜','かぶらなかった数字のうち、二番目に大きい数字が得点。1つしか残らなければ全員0点',()=>1,l=>l.length>1?[...l].sort((a,b)=>b-a)[1]:null],['ラッキー7','7に一番近い数字が得点。同じ近さなら大きいほう',()=>1,l=>[...l].sort((a,b)=>Math.abs(a-7)-Math.abs(b-7)||b-a)[0]],['平均ねらい','かぶらなかった数字の平均に、一番近い数字が得点。同じ近さなら大きいほう',()=>1,l=>{const m=l.reduce((a,b)=>a+b,0)/l.length;return[...l].sort((a,b)=>Math.abs(a-m)-Math.abs(b-m)||b-a)[0]}]];
 GAMES.bid={
   init(solo,duo,c){const G={...base3('bid',solo,duo),c,max:c.rounds,hand:{},hist:[]};G.all.forEach(p=>G.hand[p]=[1,2,3,4,5,6,7,8,9,10]);
-    const pool=c.sp?[0,1,1,2,3,4,5,6]:[0,0,0,0,0,0,0,0],n=c.rounds-1,rs=[0,...shuf(c.bomb?[7,...shuf(pool).slice(0,n-1)]:[...shuf([0,...pool]).slice(0,n)])];const pz=shuf([1,1,2,2,2,2,3,3,3]);G.rs=rs.map((r,i)=>({r,n:i===n?4:i?pz[i-1]:2}));this.set(G);return G},
-  set(G){G.phase='pick';G.bet={};G.res=null},
+    G.dbl=Object.fromEntries(G.all.map(p=>[p,c.dbl]));const pool=c.sp?[0,1,1,2,3,4,5,6,8,9,10]:[0,0,0,0,0,0,0,0],n=c.rounds-1,rs=[0,...shuf(c.bomb?[7,...shuf(pool).slice(0,n-1)]:[...shuf([0,...pool]).slice(0,n)])];const pz=shuf([1,1,2,2,2,2,3,3,3]);G.rs=rs.map((r,i)=>({r,n:i===n?4:i?pz[i-1]:2}));this.set(G);return G},
+  set(G){G.phase='pick';G.bet={};G.db={};G.res=null},
   act(G,p,a){if(!G.all.includes(p))return false;
-    if(G.phase==='pick'&&a.k==='bet'&&a.r===G.round&&G.hand[p].includes(a.v)){G.bet[p]=a.v;
-      if(G.all.every(x=>G.bet[x])){const c=G.rs[G.round-1],R=BR[c.r],v=G.all.map(x=>G.bet[x]),uniq=v.filter(x=>v.filter(y=>y===x).length===1),ok=uniq.filter(R[2]),w=ok.length?R[3](ok):null,who=w==null?null:G.all.find(x=>G.bet[x]===w),d=c.r===7?-c.n:c.n;
-        if(who)G.pts[who]+=d;if(!G.c.reuse)for(const x of G.all)G.hand[x]=G.hand[x].filter(n=>n!==G.bet[x]);G.res={who,d};G.hist.push({bet:{...G.bet},who,d,r:c.r});G.phase='show'}return true}
+    if(G.phase==='pick'&&a.k==='bet'&&a.r===G.round&&G.hand[p].includes(a.v)){G.bet[p]=a.v;G.db[p]=a.d&&G.dbl[p]?1:0;
+      if(G.all.every(x=>G.bet[x])){const c=G.rs[G.round-1],R=BR[c.r],v=G.all.map(x=>G.bet[x]),uniq=v.filter(x=>v.filter(y=>y===x).length===1),ok=uniq.filter(R[2]),w=ok.length?R[3](ok):null,who=w==null?null:G.all.find(x=>G.bet[x]===w),d=(c.r===7?-c.n:c.n)*(who&&G.db[who]?2:1);
+        if(who){G.pts[who]+=d;coS(G,who,d>0?'wi':'bm');if(G.db[who]&&d>0)coS(G,who,'db')}for(const x of G.all){if(G.db[x])G.dbl[x]--;if(v.filter(y=>y===G.bet[x]).length>1)coS(G,x,'kb')}if(!G.c.reuse)for(const x of G.all)G.hand[x]=G.hand[x].filter(n=>n!==G.bet[x]);G.res={who,d,db:G.db};G.hist.push({bet:{...G.bet},who,d,r:c.r});G.phase='show'}return true}
     if(G.phase==='show'&&a.k==='next'&&a.r===G.round){if(G.round>=G.max)rankOver(G,`${G.max}回の勝負が終わった`);else{G.round++;this.set(G)}return true}return false},
-  view(G,p){return{g:'bid',all:G.all,pts:G.pts,phase:G.phase,round:G.round,max:G.max,rs:G.rs.slice(0,G.round+(G.c.next?1:0)),hand:G.c.left||G.over||p==='god'?G.hand:{[p]:G.hand[p]},bet:G.phase==='pick'&&p!=='god'?{[p]:G.bet[p]}:G.bet,done:Object.fromEntries(G.all.map(x=>[x,!!G.bet[x]])),res:G.res}},
+  view(G,p){return{g:'bid',all:G.all,pts:G.pts,phase:G.phase,round:G.round,max:G.max,rs:G.rs.slice(0,G.round+(G.c.next?1:0)),hand:G.c.left||G.over||p==='god'?G.hand:{[p]:G.hand[p]},dbl:G.dbl,db:G.phase==='pick'&&p!=='god'?{[p]:G.db[p]}:G.db,bet:G.phase==='pick'&&p!=='god'?{[p]:G.bet[p]}:G.bet,done:Object.fromEntries(G.all.map(x=>[x,!!G.bet[x]])),res:G.res}},
   waiting(G){return G.phase==='pick'?G.all.filter(x=>!G.bet[x]):[]},
-  bot(G,p){const c=G.rs[G.round-1],h=G.hand[p],R=BR[c.r];const s=h.map(n=>{let v=Math.random()*3.2;const ok=R[2](n);if([0,2,3,4].includes(c.r))v+=ok?n*.35*(c.n/2):(c.r===0?0:1.6-n*.12);else if(c.r===1)v+=(10-n)*.35*(c.n/2);else if(c.r===5)v+=ok?(10-n)*.45:1.2-n*.05;else if(c.r===6)v+=3-Math.abs(n-5.5)*.5;else v+=(10-n)*.4;return[n,v]});return{k:'bet',r:G.round,v:s.sort((a,b)=>b[1]-a[1])[0][0]}}
+  bot(G,p){const c=G.rs[G.round-1],h=G.hand[p],R=BR[c.r];const s=h.map(n=>{let v=Math.random()*3.2;const ok=R[2](n);if([0,2,3,4].includes(c.r))v+=ok?n*.35*(c.n/2):(c.r===0?0:1.6-n*.12);else if(c.r===1)v+=(10-n)*.35*(c.n/2);else if(c.r===5)v+=ok?(10-n)*.45:1.2-n*.05;else if(c.r===6)v+=3-Math.abs(n-5.5)*.5;else if(c.r===8)v+=n>9?1:n*.3;else if(c.r===9)v+=3-Math.abs(n-7)*.6;else if(c.r===10)v+=3-Math.abs(n-5.5)*.5;else v+=(10-n)*.4;return[n,v]});return{k:'bet',r:G.round,v:s.sort((a,b)=>b[1]-a[1])[0][0],d:G.dbl[p]&&c.r!==7&&c.n>2&&Math.random()<.5?1:0}}
 };
+
+GAMES.odd.aw=[['だまし王','fo',n=>`${n}人をだました`],['名探偵','hit',n=>`${n}回見抜いた`]];
+GAMES.dict.aw=[['名作賞','lk',n=>`いいね${n}個`],['だましの天才','fo',n=>`${n}人をだました`],['生き字引','re',n=>`${n}回正解`]];
+GAMES.draw.aw=[['ひらめき王','hit',n=>`${n}枚当てた`],['画伯','art',n=>`描いた絵で${n}点`]];
+GAMES.bid.aw=[['一騎当千','wi',n=>`${n}回得点`],['倍がけ名人','db',n=>`2倍を${n}回成功`],['かぶり王','kb',n=>`${n}回かぶった`],['爆弾処理班','bm',n=>`${n}回爆発`]];

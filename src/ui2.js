@@ -4,14 +4,16 @@ const dot=(g,p)=>isBot(p)?`<i class="pd" style="background:${colOf(p)};color:#10
 const ptsHTML=(g,done)=>`<div class="pts">${g.all.map(p=>`<div class="${done&&g.done?.[p]?'ok':''}">${dot(g,p)}<span>${esc(nm(p))}</span>${g.pts?`<b>${g.pts[p]}点</b>`:''}${done?`<small>${g.done?.[p]?'決定':'考え中'}</small>`:''}</div>`).join('')}</div>`;
 const nextBtn=(g,last)=>V.watch?'':`<button class="go" data-a="next">${last?'結果を見る':'次へ'}</button>`;
 const againHTML=()=>R?`<button class="go" data-do="again">もう1回</button><button data-do="tolobby">ゲームを選び直す</button>`:`<p class="clue">${esc(nm(V.host))}さんが次を選んでいます</p>`;
-const resAll=g=>`<div class="res"><h3>${g.over.top.map(p=>esc(nm(p))).join('と')}の勝ち</h3><p>${esc(g.over.why)}。</p><table>${[...g.all].sort((a,b)=>g.pts[b]-g.pts[a]).map(p=>`<tr><td>${dot(g,p)} ${esc(nm(p))}</td><td>${g.pts[p]}点</td></tr>`).join('')}</table>${againHTML()}</div>`;
+const awHTML=g=>g.over.rep?.aw?.length?`<h4>みんなの活躍</h4><ul class="aw">${g.over.rep.aw.map(([t,p,x])=>`<li>${isBot(p)?dot(g,p):pico(colOf(p),34)}<span><b>${t}</b>　${esc(nm(p))}<br><small>${x}</small></span></li>`).join('')}</ul>`:'';
+const resAll=g=>`<div class="res"><h3>${g.over.top.map(p=>esc(nm(p))).join('と')}の勝ち</h3><p>${esc(g.over.why)}。</p><table>${[...g.all].sort((a,b)=>g.pts[b]-g.pts[a]).map(p=>`<tr><td>${dot(g,p)} ${esc(nm(p))}</td><td>${g.pts[p]}${['poker','bj'].includes(g.g)?'枚':'点'}</td></tr>`).join('')}</table>${awHTML(g)}${againHTML()}</div>`;
 const gainTx=(g,p)=>g.gain?.[p]?`<b class="gain">＋${g.gain[p]}</b>`:'';
 // 入力中の文字を消さないよう、入力欄は内容が変わったときだけ作り直す
+const dbOn=g=>ui.db===g.round&&g.dbl[my()]>0;
 const wide=()=>$('board').style.maxWidth='620px';
 
 UI.odd={
   mount(){wide()},
-  draw(g){
+  draw(g){once('ph',g.over?'over':g.phase+g.round,v=>sfx(g.over?'win':g.phase==='show'?(g.odd&&g.all.some(p=>p!==g.odd&&g.vote[p]===g.odd)?'clear':'pop'):g.phase==='vote'?'up':'deal'));
     let h='';const god=V.watch?.as==='god',play=!V.watch;
     if(g.over)h='';
     else if(g.phase==='ans'){
@@ -57,9 +59,9 @@ UI.escape={
     if(pos){const c=i=>[i%6*100+50,((i/6)|0)*100+50],[a,b]=c(g.goal),[x,y]=c(g.pos);s+=`<path d="M${a-22} ${b+34}v-66l48 18-48 20" fill="#FFCB2E" stroke="#101935" stroke-width="6" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="30" fill="#1D5BD8" stroke="#101935" stroke-width="6"/>`}
     return s+'</svg>'},
   draw(g){
-    this.clock();if(ui.rd!==g.round){ui.rd=g.round;ui.sel=null;ui.v=[]}if(g.log&&g.log.id!==ui.lg){ui.lg=g.log.id;toast(g.log.t)}
+    this.clock();once('es',g.over?(g.over.ok?'o':'x'):g.round,v=>sfx(v==='o'?'win':v==='x'?'lose':'clear'));once('em',g.miss,()=>sfx('bad'));if(ui.rd!==g.round){ui.rd=g.round;ui.sel=null;ui.v=[]}if(g.log&&g.log.id!==ui.lg){ui.lg=g.log.id;toast(g.log.t)}
     const play=!V.watch;let h=`<div class="steps">${[...Array(g.max).keys()].map(i=>i+1).map(i=>`<i class="${i<g.round||g.over?.ok?'ok':i===g.round?'now':''}"></i>`).join('')}</div>`;
-    if(g.over)h+=`<div class="res"><h3>${g.over.ok?'脱出成功！':'閉じこめられた…'}</h3><p>${esc(g.over.why)}。</p>${againHTML()}</div>`;
+    if(g.over)h+=`<div class="res"><h3>${g.over.ok?'脱出成功！':'閉じこめられた…'}</h3><p>${esc(g.over.why)}。</p>${g.tv?'':repHTML(g)}${againHTML()}</div>`;
     else{
       if(g.k==='maze'){
         const b=g.cpu.map(c=>c[1]),v=[...(g.info?.v||[]),...b.flatMap(x=>x.v||[])],hh=[...(g.info?.h||[]),...b.flatMap(x=>x.h||[])],pos=g.pos!=null;
@@ -83,7 +85,7 @@ addEventListener('keydown',e=>{const g=V?.g;if(g?.g==='escape'&&g.k==='maze'&&g.
 UI.dict={
   mount(){wide()},
   draw(g){
-    const play=!V.watch;let h='';
+    const play=!V.watch;let h='';once('ph',g.over?'over':g.phase+g.round,()=>sfx(g.over?'win':g.phase==='show'?'clear':g.phase==='pick'?'up':'deal'));
     if(!g.over){h=`<div class="q word"><small>${g.genre?`ジャンル：${esc(g.genre)}`:'この言葉の意味は？'}</small>${esc(g.word)}${g.note?`<small class="note">${g.dia?'使われる地域':'漢字'}：${esc(g.note)}</small>`:''}</div>`;
       if(g.phase==='write'){
         if(V.watch?.as==='god')h+='<p class="clue">全員が、ニセの意味を考えています。</p>';
@@ -91,13 +93,13 @@ UI.dict={
         else if(play)h+=`<form class="ans" data-f="def"><label for="dv" style="margin-top:12px">それらしいニセの意味を書く</label><input id="dv" maxlength="40" autocomplete="off" placeholder="例：雨の日にだけ開く小さな窓"><button class="go" style="margin-top:10px">これでだます</button></form><p class="sub" style="margin-top:8px">「〜のこと」「〜するようす」のように、辞書っぽく書くとバレにくくなります。</p>`}
       else{const show=g.phase==='show';h+=`<div class="opts">${g.opts.map((o,i)=>{const w=g.ch?g.all.filter(p=>g.ch[p]===i):[];
           const by=o.by==='real'?'本当の意味':o.by==='game'?(o.of?`これは「${o.of}」の意味`:'ゲームが用意したニセ'):o.by?`${nm(o.by)}が書いたニセ`:'';
-          return`<button ${show||o.mine||!play?'disabled':`data-a="pick" data-i="${i}"`} class="${!show&&g.my===i?'on2':''} ${o.by==='real'?'real':''}"><span>${esc(o.t)}</span>${o.by?`<small>${esc(by)}</small>`:o.mine?'<small>あなたが書いたもの</small>':''}${w.length?`<em>${w.map(p=>dot(g,p)).join('')}</em>`:''}</button>`}).join('')}</div>`;
+          return`<button ${show||o.mine||!play?'disabled':`data-a="pick" data-i="${i}"`} class="${!show&&g.my===i?'on2':''} ${o.by==='real'?'real':''}"><span>${esc(o.t)}</span>${o.by?`<small>${esc(by)}</small>`:o.mine?'<small>あなたが書いたもの</small>':''}${w.length?`<em>${w.map(p=>dot(g,p)).join('')}</em>`:''}</button>${show&&o.by&&!['real','game'].includes(o.by)?`<div class="lkr">${o.by!==my()&&play?`<button data-a="like" data-i="${i}" class="${g.lk[my()]===i?'on2':''}" aria-pressed="${g.lk[my()]===i}">いいね！</button>`:''}<span>${(l=>l.length?`いいね ${l.map(p=>dot(g,p)).join('')}`:'')(g.all.filter(p=>g.lk[p]===i))}</span></div>`:''}`}).join('')}</div>${show&&play?'<p class="sub">気に入ったニセの意味に、1つだけ「いいね」を送れます（点には入りません）。</p>':''}`;
         if(show)h+=nextBtn(g,g.round>=g.max)}}
     put('board',h);
     const right=g.phase==='show'?g.all.filter(p=>g.opts[g.ch[p]].by==='real'):[];
     head(g.over?'ゲーム終了':g.phase==='write'?(g.my&&play?waitText(V.g):'ニセの意味を考える'):g.phase==='pick'?(g.my!=null&&play?waitText(V.g):'本当の意味を選ぶ'):right.length?`正解は${right.map(nm).join('と')}！`:'全員だまされた！',`${g.round}/${g.max}語`);
     put('panel',g.over?resAll(g):ptsHTML(g,g.phase!=='show')+(g.phase==='show'?`<p class="who">${g.all.filter(p=>g.gain[p]).map(p=>`${esc(nm(p))} ${gainTx(g,p)}`).join('　')||'今回は全員0点'}</p>`:''))},
-  tap(a,d,g){if(a==='def'){const v=$('dv').value.trim();if(v.length<2)return toast('2文字以上で書いてください');act({k:'def',v})}if(a==='pick')act({k:'pick',i:+d.i});if(a==='next')act({k:'next',r:g.round})}
+  tap(a,d,g){if(a==='def'){const v=$('dv').value.trim();if(v.length<2)return toast('2文字以上で書いてください');act({k:'def',v})}if(a==='pick')act({k:'pick',i:+d.i});if(a==='like')act({k:'like',i:+d.i});if(a==='next')act({k:'next',r:g.round})}
 };
 
 // 線の点を間引く（形はほぼそのまま）
@@ -112,7 +114,7 @@ UI.draw={
     s.onpointerup=e=>{if(!u.p||e.pointerId!==u.id)return;const g=V.g,p=u.p;u.p=null;if(!can()){this.live();return}if(p.length<4)p.push(p[0]+.5,p[1]+.5);u.sent=g.round*100+g.st.length;act({k:'st',r:g.round,n:g.st.length,p:thin(p).map(v=>Math.round(v))})};
     s.onpointercancel=()=>{u.p=null;this.live()}},
   live(){const u=ui;$('dl').setAttribute('points',u.p?u.p.map(v=>v.toFixed(1)).join(' '):'');const b=$('ink');if(b)b.style.width=`${100-Math.min(100,(u.p?u.len:0)/V.g.c.ink*100)}%`},
-  draw(g){
+  draw(g){once('ph',g.over?'over':g.phase+g.round,()=>sfx(g.over?'win':g.phase==='show'?(g.res.ok?'clear':'lose'):'deal'));once('st',g.st.length,v=>v&&sfx('cut'));
     const gus=g.gu.map(x=>esc(nm(x))).join('・'),role=g.gu.includes(my())?'g':g.pair?.includes(my())?'d':'',mine=!V.watch&&g.who===me.pid,show=g.phase==='show',play=!V.watch;
     $('board').classList.toggle('hide',!!g.over);
     if(ui.ks!==g.round*100+g.st.length+(show?50:0)){ui.ks=g.round*100+g.st.length+(show?50:0);if(!ui.p)this.live()}
@@ -121,7 +123,7 @@ UI.draw={
     put('dk',show?nextBtn(g,g.round>=g.max):mine?'<div class="ink"><i id="ink"></i></div><p class="sub">指やマウスで1本だけ線を引く。離すと次の人の番。バーは、あと引ける長さ。</p>':'');
     const n=g.st.length;
     head(g.over?'ゲーム終了':show?(g.res.ok?'正解！':'正解は…'):mine?'あなたが1画描く番':g.who?`${nm(g.who)}が描いています`:'もう描けません。答えは？',`${g.round}/${g.max}枚　合計${g.total}点`);
-    let p='';if(g.over)p=`<div class="res"><h3>${g.over.score}点</h3><p>${esc(g.over.why)}。</p><table>${g.hist.map(x=>`<tr><td>${esc(x.w)}</td><td>${x.by&&g.gu.length>1?`${esc(nm(x.by))}　`:''}${x.n}点</td></tr>`).join('')}</table>${againHTML()}</div>`;
+    let p='';if(g.over)p=`<div class="res"><h3>${g.over.score}点</h3><p>${esc(g.over.why)}。</p><table>${g.hist.map(x=>`<tr><td>${esc(x.w)}</td><td>${x.by&&g.gu.length>1?`${esc(nm(x.by))}　`:''}${x.n}点</td></tr>`).join('')}</table>${awHTML(g)}<h4>みんなの作品</h4><div class="gal">${g.hist.map(x=>`<figure><svg viewBox="0 0 300 300">${x.st.map((s,i)=>`<polyline points="${s.join(' ')}" fill="none" stroke="${lineC(pcol(g,x.pair[i%2]))}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg><figcaption>${esc(x.w)}<small>${x.pair.map(p=>esc(nm(p))).join('・')}</small></figcaption></figure>`).join('')}</div>${againHTML()}</div>`;
     else if(!show){p=`<p class="who"><span>描く人：${g.pair.map(x=>dot(g,x)+' '+esc(nm(x))).join('　')}</span><span>当てる人：${gus}</span></p><p>${n}/${g.c.max}画　<span class="sub">今当たれば${drPts(Math.max(1,n),g.c.max)}点</span></p>`;
       if(play&&role==='d')p+=`${!n?'':g.gu.length>1?`<p><b>当てた人を押す</b></p><div class="votes">${g.gu.map(x=>`<button class="on2" data-a="ok" data-v="${esc(x)}">${esc(nm(x))}が正解</button>`).join('')}</div>`:'<button class="go" data-a="ok">正解！（当ててもらえた）</button>'}${g.swap?'<button data-a="swap">お題を変える（あと${g.swap}回）</button>':''}<p class="sub">描く人どうしの相談は禁止です。</p>`;
       if(play&&role==='g')p+='<p class="clue">分かったら、いつでも声で答えてください。</p>';
@@ -133,12 +135,12 @@ UI.draw={
 UI.bid={
   mount(){wide()},
   draw(g){
-    const play=!V.watch,c=g.rs[g.round-1],nx=g.rs[g.round],show=g.phase==='show',B=BR[c.r],mh=g.hand[my()];let h='';
+    once('ph',g.over?'over':g.phase+g.round,()=>sfx(g.over?'win':g.phase==='show'?(g.res.who?g.res.d>0?'coin':'hit':'bad'):'deal'));const play=!V.watch,c=g.rs[g.round-1],nx=g.rs[g.round],show=g.phase==='show',B=BR[c.r],mh=g.hand[my()];let h='';
     if(!g.over){h=`<div class="rulec ${c.r===7?'bomb':''}"><div><b>${B[0]}</b><p>${B[1]}</p></div><strong>${c.r===7?'−':'＋'}${c.n}</strong></div>${nx?`<p class="sub">次の回：${BR[nx.r][0]}（${nx.r===7?'−':'＋'}${nx.n}点）</p>`:g.round>=g.max?'<p class="sub">これが最後の回です。</p>':''}`;
-      if(show||V.watch?.as==='god'){const v=g.all.map(p=>g.bet[p]);h+=`<div class="bets">${g.all.map(p=>{const x=g.bet[p],dup=x&&v.filter(y=>y===x).length>1;return`<div class="${show&&g.res.who===p?'win':show&&dup?'dup':''}"><span class="card" style="color:${lineC(pcol(g,p))}">${x||'？'}</span><small>${esc(nm(p))}${show&&dup?'<br>かぶり':show&&g.res.who===p?`<br>${g.res.d>0?'＋':'−'}${Math.abs(g.res.d)}点`:''}</small></div>`}).join('')}</div>`;if(show)h+=nextBtn(g,g.round>=g.max)}
-      else if(mh)h+=`<div class="hand10">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button ${play&&mh.includes(n)?`data-a="bet" data-v="${n}"`:'disabled'} class="${mh.includes(n)?'':'used'} ${g.bet[my()]===n?'on2':''}">${n}</button>`).join('')}</div>`}
+      if(show||V.watch?.as==='god'){const v=g.all.map(p=>g.bet[p]);h+=`<div class="bets">${g.all.map(p=>{const x=g.bet[p],dup=x&&v.filter(y=>y===x).length>1;return`<div class="${show&&g.res.who===p?'win':show&&dup?'dup':''}"><span class="card" style="color:${lineC(pcol(g,p))}">${x||'？'}</span><small>${esc(nm(p))}${(show||V.watch?.as==='god')&&g.db[p]?'<br><b class="gain">2倍</b>':''}${show&&dup?'<br>かぶり':show&&g.res.who===p?`<br>${g.res.d>0?'＋':'−'}${Math.abs(g.res.d)}点`:''}</small></div>`}).join('')}</div>`;if(show)h+=nextBtn(g,g.round>=g.max)}
+      else if(mh)h+=`<div class="hand10">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button ${play&&mh.includes(n)?`data-a="bet" data-v="${n}"`:'disabled'} class="${mh.includes(n)?'':'used'} ${g.bet[my()]===n?'on2':''}">${n}</button>`).join('')}</div>${play&&g.c.dbl?`<button data-a="dbl" class="${dbOn(g)?'on2':''}" aria-pressed="${!!dbOn(g)}" ${g.dbl[my()]?'':'disabled'}>2倍チャンス${dbOn(g)?'を使う！':'を使わない'}（あと${g.dbl[my()]}回）</button>`:''}`}
     put('board',h);
     head(g.over?'ゲーム終了':show?(g.res.who?(g.res.d>0?`${nm(g.res.who)}が${g.res.d}点獲得`:`${nm(g.res.who)}に爆弾！`):'だれも得点なし'):g.bet[my()]&&play?waitText(V.g):'出す数字を選ぶ',`${g.round}/${g.max}回`);
     put('panel',g.over?resAll(g):ptsHTML(g,!show)+(g.c.reuse?'':`<div class="left"><h3>残っている数字</h3>${g.all.filter(p=>g.hand[p]).map(p=>`<div>${dot(g,p)}<span>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<i class="${g.hand[p].includes(n)?'':'no'}">${n}</i>`).join('')}</span></div>`).join('')}</div>`)+(show||V.watch?'':'<p class="sub">全員が決めるまで、選び直せます。</p>'))},
-  tap(a,d,g){if(a==='bet')act({k:'bet',r:g.round,v:+d.v});if(a==='next')act({k:'next',r:g.round})}
+  tap(a,d,g){if(a==='bet')act({k:'bet',r:g.round,v:+d.v,d:dbOn(g)?1:0});if(a==='dbl'){ui.db=dbOn(g)?0:g.round;if(g.bet[my()])act({k:'bet',r:g.round,v:g.bet[my()],d:ui.db?1:0});else redraw()}if(a==='next')act({k:'next',r:g.round})}
 };

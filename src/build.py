@@ -1,8 +1,8 @@
 import base64,re,subprocess
 R=lambda p:open(p,encoding='utf-8').read()
-js=R('opts.js')+R('logic.js').split("if(typeof module!=='undefined')")[0]+R('data.js')+R('logic2.js')+R('coop.js')+R('coop2.js')+R('puzzles.js')+R('puzzles2.js')+R('teams.js')+R('net.js')+R('fx.js')+R('app.js')+R('ui.js')+R('ui2.js')+R('ui3.js')+R('uico.js')+R('teamui.js')+R('memo.js')+'\nboot();'
+js=R('opts.js')+R('logic.js').split("if(typeof module!=='undefined')")[0]+R('data.js')+R('data2.js')+R('logic2.js')+R('coop.js')+R('coop2.js')+R('cards.js')+R('puzzles.js')+R('puzzles2.js')+R('teams.js')+R('net.js')+R('fx.js')+R('app.js')+R('ui.js')+R('ui2.js')+R('ui3.js')+R('uico.js')+R('uicard.js')+R('teamui.js')+R('memo.js')+'\nboot();'
 css=R('style.css')
-txt=''.join(sorted(set(js.replace(R('data.js'),'')+css+'0123456789')))
+txt=''.join(sorted(set(js.replace(R('data.js'),'').replace(R('data2.js'),'')+css+'0123456789')))
 open('/tmp/chars.txt','w').write(txt)
 subprocess.run(['pyftsubset','node_modules/@fontsource/dela-gothic-one/files/dela-gothic-one-japanese-400-normal.woff2','--text-file=/tmp/chars.txt','--flavor=woff2','--output-file=/tmp/d.woff2'],check=True)
 subprocess.run(['pyftsubset','node_modules/@fontsource/dela-gothic-one/files/dela-gothic-one-latin-400-normal.woff2','--unicodes=U+30-39,U+41-5A','--flavor=woff2','--output-file=/tmp/l.woff2'],check=True)
