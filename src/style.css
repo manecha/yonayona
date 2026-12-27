@@ -260,3 +260,4 @@ body:is(.g-fugo,.g-baba,.g-shichi,.g-doubt,.g-shinkei,.g-page,.g-poker,.g-bj,.g-
 #board .stars svg{width:62px}#board .stars svg:nth-child(2){width:78px}#board .aw .pico{width:34px}
 .cse u{text-decoration:none}@media(max-width:480px){.cst.lots{gap:4px}.cst.lots .cse{grid-template-columns:18px minmax(0,1fr);justify-items:start;text-align:left;min-height:46px;padding:3px 4px;gap:4px;line-height:1.25}#board .cst.lots .pico{width:18px;margin:0}.cst.lots .cse b{font-size:11.5px}.cst.lots .cse em,.cst.lots .cse i{font-size:11px}.cst.lots u{display:none}}
 :is(.g-fugo,.g-baba,.g-shichi,.g-doubt,.g-page,.g-poker,.g-bj) #cb{position:sticky;bottom:0;background:var(--bg);padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:3}
+.poster span.cd{background:rgba(13,18,40,.84)}
