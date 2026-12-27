@@ -279,3 +279,8 @@ dialog.gdlg{padding:0;width:min(640px,96vw);max-width:none;max-height:92dvh;colo
 .gmore{width:100%;margin-top:12px;background:#101935;color:#fff}.gsec .gfirst{margin-top:10px}.gbody .hw li{color:#101935}
 @media(max-width:480px){dialog.gdlg{width:100vw;max-height:100dvh;height:100dvh;border-radius:0;margin:0}}
 .gmk i{font-style:normal}.gbody>.go{margin-top:24px}.gdl.sh>div{display:flex;justify-content:space-between;gap:12px}.gdl.sh dd{font-weight:700;margin:0}
+
+/* 帽子 */
+.look{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin-bottom:10px}.lkme{background:#fff;border-radius:12px;padding:6px 12px 0;overflow:hidden}.lkme .pico{margin-bottom:-4px}.lkt{grid-template-columns:1fr 1fr!important}.lkt button{min-height:48px;font-size:16px;font-weight:700;border-radius:10px}#dlg .lkme{background:#E6ECF7}#dlg .lkt button.on{background:#101935;color:#fff}
+.hats button{min-height:86px}.hats small{font-size:10.5px!important;letter-spacing:-.05em}
+.sw18.hats{grid-template-columns:repeat(5,1fr)}.hats small{letter-spacing:-.07em;overflow:visible}@media(min-width:620px){.sw18.hats{grid-template-columns:repeat(9,1fr)}#dlg .sw18.hats{grid-template-columns:repeat(7,1fr)}}

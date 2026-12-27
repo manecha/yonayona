@@ -1,10 +1,10 @@
 /* ===== 3人ゲームの画面 ===== */
 const pcol=(g,p)=>colOf(p);
-const dot=(g,p)=>isBot(p)?`<i class="pd" style="background:${colOf(p)};color:#101935">${init1(p)}</i>`:`<i class="pd pw" title="${esc(nm(p))}">${pico(colOf(p),26)}</i>`;
+const dot=(g,p)=>isBot(p)?`<i class="pd" style="background:${colOf(p)};color:#101935">${init1(p)}</i>`:`<i class="pd pw" title="${esc(nm(p))}">${picoP(p,26)}</i>`;
 const ptsHTML=(g,done)=>`<div class="pts">${g.all.map(p=>`<div class="${done&&g.done?.[p]?'ok':''}">${dot(g,p)}<span>${esc(nm(p))}</span>${g.pts?`<b>${g.pts[p]}点</b>`:''}${done?`<small>${g.done?.[p]?'決定':'考え中'}</small>`:''}</div>`).join('')}</div>`;
 const nextBtn=(g,last)=>V.watch?'':`<button class="go" data-a="next">${last?'結果を見る':'次へ'}</button>`;
 const againHTML=()=>R?`<button class="go" data-do="again">もう1回</button><button data-do="tolobby">ゲームを選び直す</button>`:`<p class="clue">${esc(nm(V.host))}さんが次を選んでいます</p>`;
-const awHTML=g=>g.over.rep?.aw?.length?`<h4>みんなの活躍</h4><ul class="aw">${g.over.rep.aw.map(([t,p,x])=>`<li>${isBot(p)?dot(g,p):pico(colOf(p),34)}<span><b>${t}</b>　${esc(nm(p))}<br><small>${x}</small></span></li>`).join('')}</ul>`:'';
+const awHTML=g=>g.over.rep?.aw?.length?`<h4>みんなの活躍</h4><ul class="aw">${g.over.rep.aw.map(([t,p,x])=>`<li>${isBot(p)?dot(g,p):picoP(p,34)}<span><b>${t}</b>　${esc(nm(p))}<br><small>${x}</small></span></li>`).join('')}</ul>`:'';
 const resAll=g=>`<div class="res"><h3>${g.over.top.map(p=>esc(nm(p))).join('と')}の勝ち</h3><p>${esc(g.over.why)}。</p><table>${[...g.all].sort((a,b)=>g.pts[b]-g.pts[a]).map(p=>`<tr><td>${dot(g,p)} ${esc(nm(p))}</td><td>${g.pts[p]}${['poker','bj'].includes(g.g)?'枚':'点'}</td></tr>`).join('')}</table>${awHTML(g)}${againHTML()}</div>`;
 const gainTx=(g,p)=>g.gain?.[p]?`<b class="gain">＋${g.gain[p]}</b>`:'';
 // 入力中の文字を消さないよう、入力欄は内容が変わったときだけ作り直す

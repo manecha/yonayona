@@ -68,14 +68,14 @@ const seatsOf=r=>{if(teamK(r.sel,r.cfg))return teamsOf(r).flat();const h=[...r.p
 const nextSolo=(r,g)=>{const s=seatsOf(r);if(rot(r)==='same'&&s.includes(g.solo))return g.solo;if(rot(r)==='rand')return pick(s);return s[(s.indexOf(g.solo)+1)%s.length]}; // 席の順に交代
 const live=p=>p.id===R.host||Date.now()-p.at<13000;
 
-function hostNew(name){const pid=rnd(8),room=rnd(6);R={v:1,room,host:pid,players:[{id:pid,name,at:Date.now(),col:getCol()}],sel:'escape',solo:pid,cfg:disk('cfg')||{},G:null,gid:0,score:{},acks:{}};me={pid,name,room,host:true};hostRun()}
+function hostNew(name){const pid=rnd(8),room=rnd(6);R={v:1,room,host:pid,players:[{id:pid,name,at:Date.now(),col:getCol(),hat:getHat()}],sel:'escape',solo:pid,cfg:disk('cfg')||{},G:null,gid:0,score:{},acks:{}};me={pid,name,room,host:true};hostRun()}
 function hostRun(){tab('me',me);connect(me.room,'h',onHost,()=>push(false));try{history.replaceState(null,'','#'+me.room)}catch{}screen='';push()}
 const inGame=(G,p)=>G.solo===p||G.duo.includes(p);
 function watchOf(pid){const G=R.G;if(!G||inGame(G,pid))return null;const e=R.players.find(p=>p.id===pid)?.eye;if(G.teams){const eye=e&&(inGame(G,e)||/^god\d$/.test(e)&&G.teams[+e[3]])?e:'god0';return{eye,as:eye.startsWith('god')?'god':eye}}const eye=e&&inGame(G,e)?e:'god';return{eye,as:eye==='god'&&!G.all&&!GAMES[G.g].rt?G.solo:eye}}
 // 途中から来た人は観戦にして、席が空いていれば次の試合から参加
 function seatAuto(){for(const p of R.players){if(!p.w&&!live(p)){p.w=1;p.auto=1}else if(p.w&&p.auto&&live(p)){p.w=0;p.auto=0}}if(!seatsOf(R).includes(R.solo))R.solo=seatsOf(R)[0]}
 function sit(p){if(R.G)return;if(p.w){p.w=0;p.auto=0}else{p.w=1;p.auto=0;R.players=[...R.players.filter(q=>q!==p),p]}if(!seatsOf(R).includes(R.solo))R.solo=seatsOf(R)[0];push()}
-function viewOf(pid){const G=R.G,w=watchOf(pid);return{v:R.v,gid:R.gid,room:R.room,host:R.host,players:R.players.map(p=>({id:p.id,name:p.name,col:p.col,on:live(p),w:p.w?1:0})),watch:w,team:R.team||{},sel:R.sel,solo:R.solo,cfg:R.cfg||{},score:R.score,ack:R.acks[pid]||0,
+function viewOf(pid){const G=R.G,w=watchOf(pid);return{v:R.v,gid:R.gid,room:R.room,host:R.host,players:R.players.map(p=>({id:p.id,name:p.name,col:p.col,hat:p.hat|0,on:live(p),w:p.w?1:0})),watch:w,team:R.team||{},sel:R.sel,solo:R.solo,cfg:R.cfg||{},score:R.score,ack:R.acks[pid]||0,
   g:G?{...GAMES[G.g].view(G,w?G.teams?w.eye:w.as:pid),c:G.c,solo:G.solo,duo:G.duo,over:G.over,wait:GAMES[G.g].waiting(G)}:null}}
 function push(bump=true){if(!R)return;if(bump)R.v++;if(!R.G&&teamK(R.sel,R.cfg)){R.team=R.team||{};teamsOf(R).forEach((t,i)=>t.forEach(p=>{if(!isBot(p))R.team[p]=i}))}
   disk('host',R);for(const p of R.players)if(p.id!==R.host)send('p/'+p.id,{t:'view',view:viewOf(p.id)});
@@ -87,7 +87,7 @@ function onHost(m){
       if(old){old.at=now;send('p/'+m.pid,{t:'as',pid:old.id});return}
       R.players=R.players.filter(q=>!q.w||live(q)||q.id===R.host);      if(R.players.length>=20){send('p/'+m.pid,{t:'full'});return}
       let name=String(m.name||'ゲスト').slice(0,10);while(R.players.some(q=>q.name===name))name+='2';
-      const w=R.G?1:0;R.players.push({id:m.pid,name,at:now,w,auto:w,col:freeCol(m.col,m.pid)});if(!seatsOf(R).includes(R.solo))R.solo=R.host;push()}
+      const w=R.G?1:0;R.players.push({id:m.pid,name,at:now,w,auto:w,col:freeCol(m.col,m.pid),hat:m.hat>0&&m.hat<HATS.length?m.hat|0:0});if(!seatsOf(R).includes(R.solo))R.solo=R.host;push()}
     else{p.at=now;send('p/'+p.id,{t:'view',view:viewOf(p.id)})}
     return}
   if(!p)return;const was=live(p);p.at=now;if(!was)push();
@@ -97,7 +97,7 @@ function onHost(m){
   else if(m.t==='eye'){p.eye=m.eye;push()}
   else if(m.t==='sit')sit(p);
   else if(m.t==='team')moveTeam(p.id);
-  else if(m.t==='col')setCol(p.id,m.c);
+  else if(m.t==='col'){if(m.h!=null)setHat(p.id,m.h);else setCol(p.id,m.c)}
   else if(m.t==='bye'&&(!R.G||!inGame(R.G,p.id))){R.players=R.players.filter(q=>q!==p);if(!seatsOf(R).includes(R.solo))R.solo=R.host;push()}
 }
 // 同時に動くゲームは順番が入れ替わって届くことがあるので、番号の大小ではなく「受け取った番号の一覧」で重複を見分ける
@@ -131,16 +131,16 @@ function rtLoop(){const on=rtOn();if(on===!!rtT)return;if(!on){clearInterval(rtT
     for(const p of R.players){if(p.id===R.host||!live(p))continue;const m={t:'f',gid:R.gid,n:now,f:X.frame(G,watchOf(p.id)?.as||p.id),a:got[p.id]?.slice(-24)};if(!dcSend(dcs[p.id]?.d,m)&&slow)send('p/'+p.id,m)}
     onFrame({gid:R.gid,n:now,f:X.frame(G,watchOf(R.host)?.as||R.host)});if(G.over){push();finish()}},50)}
 /* 参加者側 */
-function joinRoom(room,name,pid){me={pid:pid||rnd(8),name,room,host:false};R=null;V=null;outbox=[];tab('me',me);connect(room,'p/'+me.pid,onGuest,()=>send('h',{t:'join',pid:me.pid,name,col:getCol()}));lastHost=Date.now();screen='';render()}
+function joinRoom(room,name,pid){me={pid:pid||rnd(8),name,room,host:false};R=null;V=null;outbox=[];tab('me',me);connect(room,'p/'+me.pid,onGuest,()=>send('h',{t:'join',pid:me.pid,name,col:getCol(),hat:getHat()}));lastHost=Date.now();screen='';render()}
 function onGuest(m){if(!m)return;lastHost=Date.now();
   if(m.t==='view'){const first=!V;if(V&&m.view.v<V.v&&m.view.gid<=V.gid&&Date.now()-lastUp<15000)return;lastUp=Date.now();outbox=outbox.filter(o=>o.m.id>m.view.ack);setView(m.view);if(first)rtcOffer(me.pid,onGuest)}
   else if(m.t==='f'){if(m.a?.length)outbox=outbox.filter(o=>!m.a.includes(o.m.id));onFrame(m)}else if(m.t==='rtc')rtcOffer.pc?.setRemoteDescription(m.sdp).catch(()=>{});
   else if(m.t==='as'){joinRoom(me.room,me.name,m.pid)}
   else if(m.t==='full'){leave('この部屋は満員です。')}}
-function setView(v){V=v;render()}
+function setView(v){V=v;render();if($('dlg').open&&$('lookd'))drawLook()}
 setInterval(()=>{if(!me)return;const now=Date.now();
   if(R){if(now-(R.beat||0)>3500){R.beat=now;push(false)}}
-  else{if(!V)send('h',{t:'join',pid:me.pid,name:me.name,col:getCol()});else send('h',{t:'hb',pid:me.pid});
+  else{if(!V)send('h',{t:'join',pid:me.pid,name:me.name,col:getCol(),hat:getHat()});else send('h',{t:'hb',pid:me.pid});
     if(V&&!dcOpen(hostDc)&&++rtcTry%5===0&&rtcTry<30)rtcOffer(me.pid,onGuest)}
   netMsg()},3000);
 setInterval(()=>{const now=Date.now();for(const o of outbox)if(now-o.at>(o.rt?350:1000)){o.at=now;if(++o.n>12)outbox=outbox.filter(x=>x!==o);else send('h',o.m)}},400);
@@ -164,12 +164,12 @@ function mountHome(){
   $('app').innerHTML=`<div class="hero"><svg viewBox="-30 0 444 250" preserveAspectRatio="xMidYMax meet"><circle cx="352" cy="50" r="33" fill="#FFCB2E"/><circle cx="338" cy="42" r="28" fill="#141B45"/>${[[40,36],[96,58],[176,30],[250,52],[286,20],[4,72],[404,92]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%2?1.8:2.6}" fill="#F4F6FF"/>`).join('')}${CROWD.map(c=>pawn(...c)).join('')}</svg></div>
   <div class="wrap home"><h1>よなよな遊戯室</h1><p>通話しながら遊ぶゲームとトランプが${GROUPS.reduce((n,x)=>n+x[1].length,1)}種類。1部屋で8人まで（三分割脱出のチーム対抗は16人まで）遊べて、ほかの人は観戦できます。部屋はいくつでも作れます。</p>
   <label for="name">名前</label><input id="name" maxlength="10" autocomplete="nickname" placeholder="例：たろう">
-  <p class="lb">自分の色</p><div id="mycol">${swatch(getCol())}</div>
+  <p class="lb">自分のキャラクター</p><div id="mycol"></div>
   <div style="margin-top:14px"><button class="go" data-do="create">部屋をつくる</button></div>
   <label for="code">友達の部屋に入る</label><form class="join" id="joinf"><input id="code" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="6文字のコード"><button>入る</button></form>
   <p class="msg" id="homemsg" role="alert"></p>
   ${GROUPS.map(([t,l])=>`<section><h2>${t}</h2><div class="posters">${l.map(g=>poster(g,'button',`data-rule="${g}"`)).join('')}${l===ORDER2?tierCard():''}</div></section>`).join('')}<section><p class="sub" style="margin-top:8px">押すと、くわしい遊び方が読めます。人が足りないときはCPUが入るか、いる人だけで遊べるので、1人でも試せます。</p></section></div>`;
-  $('name').value=disk('name')||'';const h=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{6}$/.test(h)){$('code').value=h;$('homemsg').textContent='名前を入れて「入る」を押してください。'}
+  drawLook();$('name').value=disk('name')||'';const h=location.hash.slice(1).toUpperCase();if(/^[A-Z0-9]{6}$/.test(h)){$('code').value=h;$('homemsg').textContent='名前を入れて「入る」を押してください。'}
   $('joinf').onsubmit=e=>{e.preventDefault();const n=getName(),c=$('code').value.normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!n)return;if(c.length!==6){$('homemsg').textContent='部屋のコードは6文字です。';return}joinRoom(c,n)};
 }
 function getName(){const n=$('name').value.trim().slice(0,10);if(!n){$('homemsg').textContent='先に名前を入れてください。';$('name').focus();return''}disk('name',n);return n}
@@ -195,7 +195,7 @@ function lobby(){
   const host=!!R,ids=seatsOf(V),I=INFO[V.sel],solo=ids.includes(V.solo)?V.solo:ids[0],wl=V.players.filter(p=>p.w),mw=wl.some(p=>p.id===me.pid),hc=V.players.filter(p=>!p.w).length,over=V.players.filter(p=>!p.w&&!ids.includes(p.id)),tk=teamK(V.sel,V.cfg),few=tk?teamsOf(V).some(t=>t.every(isBot)):(GAMES[V.sel].need||0)>V.players.filter(p=>!p.w).length;
   put('lob',`<div class="row" style="justify-content:space-between"><div><p class="sub">部屋コード</p><p class="d code">${esc(V.room)}</p></div><button data-do="share" style="flex:0 1 auto">招待リンクを送る</button></div>
   <section style="margin-top:14px">${V.sel==='escape'?`<h2>遊び方</h2><div class="seg tmode">${OPT.escape[0].list.map(([x,t],i)=>`<button data-opt="team" data-v="${i}" class="${tk===x?'on':''}" ${host?'':'disabled style="opacity:1"'}>${t}</button>`).join('')}</div>`:''}<h2 ${V.sel==='escape'?'style="margin-top:14px"':''}>${tk?'チーム分け':'メンバー'}</h2><p class="sub">${tk?`${host?'名前を押すと、となりのチームに移ります。':'自分の名前を押すと、となりのチームに移れます。'}3人に足りないチームにはCPUが入ります。通話はチームごとに分かれるのがおすすめです。`:isCo(V.sel)?'1人からでも遊べます。CPUは入りません。':I.kind?`${fillMin(V.sel)?'足りない席にはCPUが入ります。人数はルール設定で変えられます。':'足りない席にはCPUが入ります。'}`:host?'押した人が「1人側」になります。3人に足りない席にはCPUが入ります。':'赤い人が「1人側」です。'}</p>
-  ${tk?teamLobby(host):`<div class="seats">${ids.map(id=>{const p=V.players.find(p=>p.id===id);return`<button class="seat ${id===me.pid?'mine':''} ${id===solo&&!I.kind?'solo':''} ${p&&!p.on?'off':''}" data-solo="${id}" ${host?'':'disabled style="opacity:1"'}>${isBot(id)?'':pico(colOf(id),36)}<span>${esc(nm(id))}</span><small>${I.kind?(isBot(id)?'空席':'参加'):id===solo?I.solo:I.duo}${id===me.pid?'<br>（あなた）':''}${p&&!p.on?'<br>通信待ち':''}</small></button>`}).join('')}</div>`}${wl.length?`<p style="margin-top:8px"><b>観戦</b>　${wl.map(p=>esc(p.name)+(p.id===me.pid?'（あなた）':'')).join('、')}</p>`:''}<div class="row" style="margin-top:8px"><button data-do="mycol">自分の色を変える</button><button data-do="sit">${mw?'席にすわる':'観戦にまわる'}</button></div>${over.length?`<p class="clue" style="margin-top:8px">「${I.n}」は最大${maxP(V.sel,V.cfg)}人です。${over.map(p=>esc(p.name)).join('・')}さんは今回は観戦で、次の試合は優先して入れます。</p>`:''}</section>
+  ${tk?teamLobby(host):`<div class="seats">${ids.map(id=>{const p=V.players.find(p=>p.id===id);return`<button class="seat ${id===me.pid?'mine':''} ${id===solo&&!I.kind?'solo':''} ${p&&!p.on?'off':''}" data-solo="${id}" ${host?'':'disabled style="opacity:1"'}>${isBot(id)?'':picoP(id,36)}<span>${esc(nm(id))}</span><small>${I.kind?(isBot(id)?'空席':'参加'):id===solo?I.solo:I.duo}${id===me.pid?'<br>（あなた）':''}${p&&!p.on?'<br>通信待ち':''}</small></button>`}).join('')}</div>`}${wl.length?`<p style="margin-top:8px"><b>観戦</b>　${wl.map(p=>esc(p.name)+(p.id===me.pid?'（あなた）':'')).join('、')}</p>`:''}<div class="row" style="margin-top:8px"><button data-do="mycol">色と帽子を変える</button><button data-do="sit">${mw?'席にすわる':'観戦にまわる'}</button></div>${over.length?`<p class="clue" style="margin-top:8px">「${I.n}」は最大${maxP(V.sel,V.cfg)}人です。${over.map(p=>esc(p.name)).join('・')}さんは今回は観戦で、次の試合は優先して入れます。</p>`:''}</section>
   <section><h2>ゲームを選ぶ</h2><div class="seg gtab">${GROUPS.map(([t,l],i)=>`<button data-gt="${i}" class="${gtNow()===i?'on':''}">${['協力','全員で対戦','トランプ','1人対みんな'][i]}</button>`).join('')}</div></section>${GROUPS.map(([t,l],i)=>`<section class="${gtNow()===i?'':'hide'}" style="margin-top:0"><div class="posters">${l.map(g=>poster(g,'button',`data-sel="${g}" ${host?'':'disabled style="opacity:1"'}`).replace('class="poster"',`class="poster ${V.sel===g?'sel':''}"`)).join('')}${l===ORDER2?tierCard():''}</div></section>`).join('')}
   <section class="gsec"><h2>「${I.n}」の遊び方</h2><p class="sub">${numP(V.sel)}　${I.time}</p>${guideShort(V.sel)}<button class="gmore" data-rule="${V.sel}">くわしい説明を読む</button></section>
   ${optHTML(V.sel,host)}
@@ -215,12 +215,14 @@ function resultHTML(g,extra=''){const win=!V.watch&&g.over.win===(g.solo===me.pi
   return`<div class="res"><h3 class="${g.over.win==='solo'?'r1':'r2'}">${g.over.win==='solo'?INFO[g.g].solo:INFO[g.g].duo}の勝ち</h3><p>${esc(g.over.why)}。${win?'おめでとうございます！':''}</p>${extra}${awHTML(g)}${scoreTable()}${R?`<button class="go" data-do="again">${rot(V)==='turn'?'交代して':''}もう1戦（${rot(V)==='rand'?`次の${INFO[g.g].solo}はランダム`:`次の${INFO[g.g].solo}：${esc(nm(nx))}`}）</button><button data-do="tolobby">ゲームを選び直す</button>`:`<p class="clue">${esc(nm(V.host))}さんが次を選んでいます</p>`}</div>`}
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-do],[data-gt],[data-gj],[data-gx],[data-rule],[data-sel],[data-col],[data-solo],[data-team],[data-opt],[data-pre],[data-eye],[data-a]');if(!t||t.disabled)return;const d=t.dataset;
+  const t=e.target.closest('[data-do],[data-gt],[data-hat],[data-lk],[data-gj],[data-gx],[data-rule],[data-sel],[data-col],[data-solo],[data-team],[data-opt],[data-pre],[data-eye],[data-a]');if(!t||t.disabled)return;const d=t.dataset;
   if(d.rule)return openGuide(d.rule);if(d.gj!==undefined){$('gs'+d.gj)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});return}if(d.gx!==undefined){$('dlg').close();return}
   if(d.gt){gtab=+d.gt;return render()}
   if(d.eye){if(R){R.players.find(p=>p.id===me.pid).eye=d.eye;push()}else send('h',{t:'eye',pid:me.pid,eye:d.eye});return}
   if(d.a!==undefined){if(V?.watch&&d.a!=='replay')return;UI[V?.g?.g]?.tap?.(d.a,d,V.g);return}
-  if(d.col!==undefined){const c=+d.col;myCol=c;disk('col',c);if(!me){$('mycol').innerHTML=swatch(c)}else{if(R)setCol(me.pid,c);else send('h',{t:'col',pid:me.pid,c});$('dlg').close()}return}
+  if(d.col!==undefined){const c=+d.col;myCol=c;disk('col',c);if(!me)drawLook();else if(R)setCol(me.pid,c);else send('h',{t:'col',pid:me.pid,c});return}
+  if(d.hat!==undefined){const h=+d.hat;myHat=h;disk('hat',h);if(!me)drawLook();else if(R)setHat(me.pid,h);else send('h',{t:'col',pid:me.pid,h});return}
+  if(d.lk){lkTab=d.lk;return drawLook()}
   if(d.team){if(R)moveTeam(d.team);else send('h',{t:'team',pid:me.pid});return}
   if(R&&!R.G){if(d.sel){R.sel=d.sel;return push()}if(d.solo){R.solo=d.solo;return push()}if(d.pre!==undefined){const k0=R.sel==='escape'&&R.cfg.escape;R.cfg[R.sel]=d.pre===''?{}:{...PRE[R.sel][1][+d.pre][1]};if(k0?.team)R.cfg.escape={...R.cfg.escape,team:k0.team,...(k0.copy?{copy:1}:{})};return saveCfg()}if(d.opt)return setOpt(d.opt,d.v)}
   if(d.do==='create'){const n=getName();if(n)hostNew(n)}
@@ -242,7 +244,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{const f=e.target.dataset?.f;if(!f)return;e.preventDefault();if(V?.g&&!V.watch)UI[V.g.g].tap(f,{},V.g)});
 function ask(q,yes,f){$('dlg').innerHTML=`<p style="font-weight:700">${q}</p><div class="row" style="margin-top:16px"><button id="no">つづける</button><button id="yes" class="on2">${yes}</button></div>`;$('dlg').showModal();$('no').onclick=()=>$('dlg').close();$('yes').onclick=()=>{$('dlg').close();f()}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden||!me)return;if(R)push(false);else send('h',{t:'join',pid:me.pid,name:me.name,col:getCol()});if(V?.g)try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!me)return;if(R)push(false);else send('h',{t:'join',pid:me.pid,name:me.name,col:getCol(),hat:getHat()});if(V?.g)try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}});
 function boot(){const m=tab('me');const h=disk('host');
   if(m?.host&&h?.room===m.room){me=m;R=h;R.cfg=R.cfg||{};for(const p of R.players)if(p.col==null)p.col=freeCol(-1,p.id);if(R.G&&(!R.G.c||R.G.g==='thief'&&!R.G.at||R.G.g==='maze'&&!R.G.sw||R.G.g==='block'&&!R.G.tm))R.G=null;R.acks=R.acks||{};if(rtOn())R.G.count=3;hostRun()}
   else if(m&&!m.host)joinRoom(m.room,m.name,m.pid);else render()}

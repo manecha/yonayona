@@ -1,6 +1,6 @@
 import base64,re,subprocess
 R=lambda p:open(p,encoding='utf-8').read()
-js=R('opts.js')+R('logic.js').split("if(typeof module!=='undefined')")[0]+R('data.js')+R('data2.js')+R('logic2.js')+R('coop.js')+R('coop2.js')+R('cards.js')+R('puzzles.js')+R('puzzles2.js')+R('teams.js')+R('net.js')+R('fx.js')+R('app.js')+R('ui.js')+R('ui2.js')+R('ui3.js')+R('uico.js')+R('uicard.js')+R('teamui.js')+R('guide.js')+R('memo.js')+'\nboot();'
+js=R('opts.js')+R('logic.js').split("if(typeof module!=='undefined')")[0]+R('data.js')+R('data2.js')+R('logic2.js')+R('coop.js')+R('coop2.js')+R('cards.js')+R('puzzles.js')+R('puzzles2.js')+R('teams.js')+R('net.js')+R('fx.js')+R('hats.js')+R('app.js')+R('ui.js')+R('ui2.js')+R('ui3.js')+R('uico.js')+R('uicard.js')+R('teamui.js')+R('guide.js')+R('memo.js')+'\nboot();'
 css=R('style.css')
 txt=''.join(sorted(set(js.replace(R('data.js'),'').replace(R('data2.js'),'')+css+'0123456789')))
 open('/tmp/chars.txt','w').write(txt)

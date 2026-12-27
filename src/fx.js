@@ -4,13 +4,12 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),lum=h=>{const[r,g,b]=rg
 const mix=(h,k,to=0)=>'#'+rgb(h).map(v=>Math.round(v+(to-v)*k).toString(16).padStart(2,'0')).join('');
 const eyeC=h=>lum(h)<.34?'#fff':'#101935',lineC=h=>lum(h)>.62?mix(h,.4):h; // 目の色／白い紙に描く線の色
 const colOf=id=>{if(isBot(id))return['#A9B4D0','#8794B4','#C7CFE2'][(+id.slice(3)-1)%3];const c=V?.players.find(p=>p.id===id)?.col;return c!=null?COLS[c][1]:'#8794B4'};
-const pico=(c,s=26)=>`<svg class="pico" viewBox="-41 -50 82 92" width="${s}" height="${s*92/82}" aria-hidden="true">${pawn(0,0,.98,c,3)}</svg>`;
+const pico=(c,s=26,h=0,tall=0)=>{const t=h||tall;return`<svg class="pico" viewBox="${t?'-42 -84 84 126':'-41 -50 82 92'}" width="${s}" height="${t?s*1.5:s*92/82}" aria-hidden="true">${pawn(0,0,.98,c,3)}${hatG(h)}</svg>`};
 const swatch=(sel,used={})=>`<div class="sw18" role="group" aria-label="自分の色">${COLS.map(([n,c],i)=>`<button type="button" data-col="${i}" class="${sel===i?'on':''}" aria-pressed="${sel===i}" aria-label="${n}${used[i]?`（${esc(used[i])}が使用中）`:''}" ${used[i]?'disabled':''}>${pico(c,34)}<small>${used[i]?esc(used[i]):n}</small></button>`).join('')}</div>`;
 let myCol=null;const getCol=()=>{if(myCol==null){const c=disk('col');myCol=c>=0&&c<18&&c!=null?c:Math.floor(Math.random()*18)}return myCol};
 // 部屋の中で同じ色が重ならないようにする（先にいた人が優先）
 const freeCol=(want,pid)=>{const u=new Set(R.players.filter(p=>p.id!==pid&&p.col!=null).map(p=>p.col));if(want>=0&&want<18&&!u.has(want))return want;const o=[0,1,2,5,4,8,3,10,11,17,7,13,9,6,12,15,14,16].filter(i=>!u.has(i));return o[0]??0};
 function setCol(pid,c){const p=R?.players.find(p=>p.id===pid);if(!p||!(c>=0&&c<18)||R.players.some(q=>q!==p&&q.col===c))return;p.col=c;push()}
-function colDlg(){const used={};V.players.forEach(p=>{if(p.id!==me.pid&&p.col!=null)used[p.col]=p.name});$('dlg').innerHTML=`<h2>自分の色</h2>${swatch(V.players.find(p=>p.id===me.pid)?.col,used)}<button class="go" style="margin-top:14px" onclick="this.closest('dialog').close()">閉じる</button>`;$('dlg').showModal()}
 
 /* ===== 音（ファイルは使わず、その場で作る） ===== */
 const SND={c:null,on:()=>disk('snd')!==0,
@@ -30,4 +29,4 @@ const CONF=['#FFCB2E','#5B97FF','#3BC98A','#FF6B55','#B98BFF','#FF8FBF'];
 /* ===== 協力ゲームの結果 ===== */
 const starI=(on,i)=>`<svg viewBox="0 0 48 48" class="${on?'on':''}" style="animation-delay:${.25+i*.35}s" aria-hidden="true"><path d="M24 3l6.200 13.500 14.800 1.700-11 10 3 14.600L24 35.500 11 42.800l3-14.600-11-10 14.800-1.700z"/></svg>`;
 function repHTML(g){const r=g.over.rep;if(!r)return'';if(!ui.best){const k=[g.g,g.all.length,JSON.stringify(g.c)].join(':'),b=disk('best')||{},o=b[k];ui.best={o,nw:r.m&&(!o||r.m[0]>o[0])};if(ui.best.nw){b[k]=r.m;disk('best',b)}}
-  const b=ui.best;return`<div class="stars" role="img" aria-label="星${r.star}つ">${[0,1,2].map(i=>starI(i<r.star,i)).join('')}</div>${r.m?`<p class="best">${b.nw?(b.o?`<b>最高記録を更新！</b>　これまでは${b.o[1]}`:'<b>この人数と設定での、はじめての記録</b>'):`最高記録は${b.o[1]}`}</p>`:''}${r.aw.length?`<h4>みんなの活躍</h4><ul class="aw">${r.aw.map(([t,p,x])=>`<li>${pico(colOf(p),34)}<span><b>${t}</b>　${esc(nm(p))}<br><small>${x}</small></span></li>`).join('')}</ul>`:''}`}
+  const b=ui.best;return`<div class="stars" role="img" aria-label="星${r.star}つ">${[0,1,2].map(i=>starI(i<r.star,i)).join('')}</div>${r.m?`<p class="best">${b.nw?(b.o?`<b>最高記録を更新！</b>　これまでは${b.o[1]}`:'<b>この人数と設定での、はじめての記録</b>'):`最高記録は${b.o[1]}`}</p>`:''}${r.aw.length?`<h4>みんなの活躍</h4><ul class="aw">${r.aw.map(([t,p,x])=>`<li>${picoP(p,34)}<span><b>${t}</b>　${esc(nm(p))}<br><small>${x}</small></span></li>`).join('')}</ul>`:''}`}
