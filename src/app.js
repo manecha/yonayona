@@ -217,8 +217,11 @@ const waitText=g=>{const w=g.wait.filter(x=>x!==me.pid);return w.length?w.map(x=
 function resultHTML(g,extra=''){const win=!V.watch&&g.over.win===(g.solo===me.pid?'solo':'duo'),nx=nextSolo(V,g);
   return`<div class="res"><h3 class="${g.over.win==='solo'?'r1':'r2'}">${g.over.win==='solo'?INFO[g.g].solo:INFO[g.g].duo}の勝ち</h3><p>${esc(g.over.why)}。${win?'おめでとうございます！':''}</p>${extra}${awHTML(g)}${scoreTable()}${R?`<button class="go" data-do="again">${rot(V)==='turn'?'交代して':''}もう1戦（${rot(V)==='rand'?`次の${INFO[g.g].solo}はランダム`:`次の${INFO[g.g].solo}：${esc(nm(nx))}`}）</button><button data-do="tolobby">ゲームを選び直す</button>`:`<p class="clue">${esc(nm(V.host))}さんが次を選んでいます</p>`}</div>`}
 
+// 押しているあいだに画面が描き直されても、同じボタンを押したことにする
+let pdA=null;document.addEventListener('pointerdown',e=>{const t=e.target.closest?.('[data-a]');pdA=t&&!t.disabled?{a:t.dataset.a,v:t.dataset.v,w:t.dataset.w,x:e.clientX,y:e.clientY,at:performance.now()}:null},true);
+document.addEventListener('pointerup',e=>{const p=pdA;if(!p||performance.now()-p.at>900||Math.hypot(e.clientX-p.x,e.clientY-p.y)>14)return;setTimeout(()=>{if(pdA!==p)return;pdA=null;const q=document.elementFromPoint(p.x,p.y)?.closest('[data-a]');if(q&&!q.disabled&&q.dataset.a===p.a&&q.dataset.v===p.v&&q.dataset.w===p.w)q.click()},60)},true);
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-do],[data-gt],[data-hat],[data-lk],[data-gj],[data-gx],[data-rule],[data-sel],[data-col],[data-solo],[data-team],[data-opt],[data-pre],[data-eye],[data-a]');if(!t||t.disabled)return;const d=t.dataset;
+  const t=e.target.closest('[data-do],[data-gt],[data-hat],[data-lk],[data-gj],[data-gx],[data-rule],[data-sel],[data-col],[data-solo],[data-team],[data-opt],[data-pre],[data-eye],[data-a]');if(!t)return;pdA=null;if(t.disabled)return;const d=t.dataset;
   if(d.rule)return openGuide(d.rule);if(d.gj!==undefined){$('gs'+d.gj)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});return}if(d.gx!==undefined){$('dlg').close();return}
   if(d.gt){gtab=+d.gt;return render()}
   if(d.eye){if(R){R.players.find(p=>p.id===me.pid).eye=d.eye;push()}else send('h',{t:'eye',pid:me.pid,eye:d.eye});return}
