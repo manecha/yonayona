@@ -203,7 +203,7 @@ UI.block={
 
 /* ---------- 鬼ごっこ ---------- */
 let F=null; // 最新の状態
-function onFrame(m){if(!V?.g||m.gid!==V.gid)return;if(GAMES[V.g.g].coop)return coFrame(m);if(V.g.g!=='tag')return;if(F&&F.gid===m.gid&&m.n<F.n&&F.n-m.n<5000)return;const now=performance.now();
+function onFrame(m){if(!V?.g||m.gid!==V.gid)return;if(GAMES[V.g.g].coop||GAMES[V.g.g].rtq)return coFrame(m);if(V.g.g!=='tag')return;if(F&&F.gid===m.gid&&m.n<F.n&&F.n-m.n<5000)return;const now=performance.now();
   const f=m.f;F={gid:m.gid,n:m.n,at:now,...f};const u=ui;if(!u.o)return;
   const seen=new Set;for(const[id,x,y,cage,res,st]of f.pl){seen.add(id);const o=u.o[id]||(u.o[id]={x,y});if(Math.hypot(o.x-x,o.y-y)>3){o.x=x;o.y=y}Object.assign(o,{tx:x,ty:y,cage,res,st,vis:1,at:now})}
   for(const id in u.o)if(!seen.has(id))u.o[id].vis=0;
@@ -272,5 +272,5 @@ UI.tag={
   }
 };
 const KM={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d'};
-addEventListener('keydown',e=>{if(!V?.g||!GAMES[V.g.g].rt||V.watch||V.g.over||$('dlg').open||!ui.key)return;if(KM[e.code]){e.preventDefault();ui.key.add?.(KM[e.code])}else if(e.code==='Space'){e.preventDefault();if(!e.repeat)UI[V.g.g].skill?.()}else if(e.code==='KeyF'&&!e.repeat)UI[V.g.g].hold?.(1)});
+addEventListener('keydown',e=>{if(!V?.g||!GAMES[V.g.g].rt||V.watch||V.g.over||$('dlg').open||!ui.key||e.target.matches?.('input,textarea'))return;if(KM[e.code]){e.preventDefault();ui.key.add?.(KM[e.code])}else if(e.code==='Space'){e.preventDefault();if(!e.repeat)UI[V.g.g].skill?.()}else if(e.code==='KeyF'&&!e.repeat)UI[V.g.g].hold?.(1)});
 addEventListener('keyup',e=>{if(e.code==='KeyF'||e.code==='Space')UI[V?.g?.g]?.hold?.(0);if(KM[e.code]&&ui.key?.delete)ui.key.delete(KM[e.code])});addEventListener('blur',()=>ui.key?.clear?.());

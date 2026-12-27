@@ -1,0 +1,49 @@
+/* ===== ミニゲーム大会（部屋主が出題と順位、遊ぶのは各自の端末） ===== */
+// [名前, やり方, 分野 r反射 b頭 f感覚 g駆け引き, 秒, CPUの成績]
+const bn=(a,b,f)=>()=>{const v=a+(Math.random()+Math.random())/2*(b-a);return f(v)};
+const MGS={
+ stop:['ぴったり止めろ',S=>`時計が<b>${S.a}.00秒</b>になる瞬間に押せ。数字は途中で消える`,'r',13,bn(.05,1.1,v=>[-v,`${v.toFixed(2)}秒ちがい`])],
+ mash:['連打','<b>とにかくたたけ</b>','r',5,bn(22,42,v=>[Math.round(v),`${Math.round(v)}回`])],
+ react:['合図で押せ','<b>緑になったら</b>すぐ押せ。早すぎると失格','r',9,bn(260,520,v=>Math.random()<.08?[null,'フライング']:[-Math.round(v),`${(v/1000).toFixed(3)}秒`])],
+ mole:['もぐらたたき','<b>もぐらだけ</b>たたけ。うさぎをたたくと2点へる','r',9,bn(6,15,v=>[Math.round(v),`${Math.round(v)}点`])],
+ dodge:['よけろ！','指で動かして、<b>ボールをよけ続けろ</b>','r',14,bn(3,14,v=>[v,v>13.5?'逃げきった':`${v.toFixed(1)}秒`])],
+ catch:['星を受けろ','かごを左右に動かして<b>星を受けろ</b>。爆弾は3点へる','r',10,bn(7,18,v=>[Math.round(v),`${Math.round(v)}点`])],
+ stack:['つみあげろ','動く箱を、<b>真上に来たとき</b>押して積め','r',14,bn(4,12,v=>[Math.floor(v),`${Math.floor(v)}段`])],
+ flick:['矢印フリック','青は<b>矢印の向き</b>、赤は<b>反対の向き</b>','r',9,bn(6,14,v=>[Math.round(v),`${Math.round(v)}点`])],
+ count:['いくつあった？','いっしゅんだけ見える丸を<b>数えろ</b>','b',10,()=>{const e=pick([0,0,1,1,2,3]);return[-e*1000-Math.random()*40,e?`${e}ちがい`:'ぴったり']}],
+ order:['順番タッチ','<b>1から順番に</b>タッチ','b',18,bn(9,17,v=>[1000-v,`${v.toFixed(1)}秒`])],
+ stroop:['だまされるな','書いてある言葉ではなく、<b>文字の色</b>を選べ','b',9,bn(4,11,v=>[Math.round(v),`${Math.round(v)}点`])],
+ odd:['ひとつだけちがう','<b>1つだけちがう</b>ものを押せ','b',11,bn(4,10,v=>[Math.round(v),`${Math.round(v)}問`])],
+ calc:['ひらめき計算','<b>計算の答え</b>を選べ','b',11,bn(3,9,v=>[Math.round(v),`${Math.round(v)}問`])],
+ memo:['矢印を覚えろ','出てくる<b>矢印の順番</b>を覚えて、同じ順に押せ','b',16,bn(2,7.9,v=>[Math.floor(v),`${Math.floor(v)}個`])],
+ more:['多いのはどっち','<b>丸が多いほう</b>を押せ','b',9,bn(5,12,v=>[Math.round(v),`${Math.round(v)}点`])],
+ pairs:['いそいで神経衰弱','<b>同じ絵</b>を2枚ずつめくれ','b',22,bn(11,21,v=>[1000-v,`${v.toFixed(1)}秒`])],
+ face:['この人をさがせ','上に出ている人と<b>同じ人</b>をさがして押せ','b',12,bn(3,8,v=>[Math.round(v),`${Math.round(v)}人`])],
+ circle:['まるを描け','一筆で<b>きれいな円</b>を描け','f',9,bn(55,95,v=>[v,`${Math.round(v)}点`])],
+ len:['同じ長さにしろ','線の長さを覚えて、<b>同じ長さ</b>まで引っぱれ','f',9,bn(1,18,v=>[-v,`${v.toFixed(1)}%ちがい`])],
+ half:['だいたいこのへん','言われた割合の<b>場所を押せ</b>。3回','f',11,bn(2,14,v=>[-v,`${v.toFixed(1)}%ちがい`])],
+ color:['同じ色にしろ','つまみを動かして、<b>上と同じ色</b>にしろ','f',11,bn(2,24,v=>[-v,`${Math.round(100-v)}点`])],
+ exact:['ちょうど押せ',S=>`<b>ちょうど${S.a}回</b>押せ。数は出ない`,'f',8,()=>{const e=pick([0,1,1,2,2,3,4]);return[-e,e?`${e}回ちがい`:'ぴったり']}],
+ hold:['がまんくらべ','<b>押しっぱなし</b>で風船をふくらませ、割れる前にはなせ。大きい人が上','g',14,S=>{const v=1.5+Math.random()*6;return v>S.b?[null,'割れた']:[v,`${v.toFixed(1)}秒`]}],
+ uniq:['かぶるな','数字を1つ選べ。<b>だれともかぶらなかった</b>人だけに点。数字が大きいほど上','g',10,S=>[1+rint(S.n),'']],
+ same:['みんなに合わせろ','<b>みんなが選びそうな</b>ものを選べ。同じ人が多いほど上','g',10,S=>[rint(5),'']]
+};
+const MGK=Object.keys(MGS),MGCAT={r:'反射神経',b:'頭の回転',f:'感覚',g:'かけひき'},MPT=[10,8,7,6,5,4,3,2,1];
+const mRng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+GAMES.mini={
+  init(solo,duo,c){const all=[solo,...duo],G={g:'mini',solo,duo,all,c,pts:Object.fromEntries(all.map(p=>[p,0])),round:0,max:c.rounds,phase:'play',cur:null,res:{},hist:[],over:null};this.nx(G);return G},
+  pool:G=>{const l=MGK.filter(k=>G.c['m_'+MGS[k][2]]);return l.length?l:MGK},
+  nx(G){G.round++;const p=this.pool(G);let l=p.filter(k=>!G.hist.includes(k));if(!l.length){G.hist=G.hist.slice(-1);l=p.filter(k=>!G.hist.includes(k));if(!l.length)l=p}const lc=G.hist.length?MGS[G.hist.at(-1)][2]:'';const m=l.filter(k=>MGS[k][2]!==lc);const k=pick(m.length?m:l);G.hist.push(k);
+    const seed=1+rint(1e9),S={k,seed,big:G.c.last&&G.round===G.max&&G.max>1?2:1,sec:MGS[k][3]};if(k==='stop')S.a=5+rint(5);if(k==='exact')S.a=14+rint(15);if(k==='hold')S.b=2.6+Math.random()*7;if(k==='uniq')S.n=Math.max(4,G.all.length+1);G.cur=S;G.res={};G.ok={};G.phase='play';G.end=Date.now()+(S.sec+7.5)*1000},
+  act(G,p,a){if(!G.all.includes(p)||a.r!==G.round)return false;
+    if(a.k==='sc'&&G.phase==='play'&&!G.res[p]){const v=a.v==null||!Number.isFinite(+a.v)?null:+a.v;G.res[p]={v,t:String(a.t||'').slice(0,14)};if(G.all.every(q=>isBot(q)||G.res[q]))this.rank(G);return true}
+    if(a.k==='ok'&&G.phase==='res'){G.ok[p]=1;return true}return false},
+  rank(G){const S=G.cur,A=G.all;for(const p of A)if(!G.res[p]){if(isBot(p)){const[v,t]=MGS[S.k][4](S);G.res[p]={v,t}}else G.res[p]={v:null,t:'時間切れ'}}
+    if(S.k==='uniq'||S.k==='same'){const n={};for(const p of A){const v=G.res[p].v;if(v!=null)n[v]=(n[v]||0)+1}for(const p of A){const r=G.res[p];if(r.v==null)continue;r.c=r.v;if(S.k==='uniq'){r.t=`${r.v}${n[r.v]>1?'（かぶり）':''}`;if(n[r.v]>1)r.v=null}else{r.t=n[r.v]>1?`${n[r.v]}人が同じ`:'自分だけ';r.v=n[r.v]>1?n[r.v]:null}}}
+    const s=[...A].sort((a,b)=>(G.res[b].v??-1e9)-(G.res[a].v??-1e9));let k=0;s.forEach((p,i)=>{const r=G.res[p];if(i&&r.v!==G.res[s[i-1]].v)k=i;r.k=r.v==null?null:k+1;r.g=r.v==null?0:(MPT[k]??1)*S.big;G.pts[p]+=r.g;if(r.k===1)coS(G,p,'win');if(r.v==null)coS(G,p,'out');if(r.k&&r.k<=3)coS(G,p,'top')});G.rk=s;G.phase='res';G.end=Date.now()+8500},
+  time(G,now){if(G.over)return false;if(G.phase==='play'){if(now<G.end&&!G.all.every(p=>isBot(p)||G.res[p]||(G.off||[]).includes(p)))return false;this.rank(G);return true}
+    const h=G.all.filter(p=>!isBot(p)&&!(G.off||[]).includes(p));if(now<G.end&&!(h.length&&h.every(p=>G.ok[p])))return false;if(G.round>=G.max)rankOver(G,`${G.max}種目を戦い抜いた`);else this.nx(G);return true},
+  waiting(G){return G.phase==='play'?G.all.filter(p=>!isBot(p)&&!G.res[p]):[]},bot(){return null},
+  view(G,p){const o=G.phase!=='play';return{g:'mini',all:G.all,pts:G.pts,round:G.round,max:G.max,phase:G.phase,cur:G.cur,res:o||p==='god'?G.res:Object.fromEntries(Object.keys(G.res).map(q=>[q,q===p?G.res[q]:1])),rk:o?G.rk:null,ok:G.ok,left:Math.max(0,G.end-Date.now())}}
+};
+GAMES.mini.aw=[['金メダル王','win',n=>`1位を${n}回`],['安定の実力者','top',n=>`3位以内に${n}回`],['伝説の失敗','out',n=>`失格${n}回`]];

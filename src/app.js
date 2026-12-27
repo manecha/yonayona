@@ -8,6 +8,9 @@ let toastT;function toast(t){const e=$('toast');e.textContent=t;e.classList.remo
 
 const jp=n=>n>=60?`${Math.floor(n/60)}分${n%60?n%60+'秒':''}`:n+'秒';
 const INFO={
+ jin:{n:'人狼',kind:'だまし合い　3〜15人',time:'5〜30分',goal:c=>'村人は、まぎれこんだ人狼を話し合いで見つけて追放する。人狼は、正体をかくして村人をへらす。'},
+ yakata:{n:'停電の館',kind:'だまし合い　4〜15人',time:'10分くらい',goal:c=>'住人は、仕事を全部終わらせるか、まぎれこんだ影を全員追放する。影は、気づかれないように住人の明かりを消す。'},
+ mini:{n:'ミニゲーム大会',kind:'10秒勝負　2〜15人',time:'5分くらい',goal:c=>`10秒ほどの勝負が${c.rounds}種目。順位の点を集めて、合計が一番多い人の勝ち。`},
  thief:{n:'怪盗と警備員',solo:'怪盗',duo:'警備員',time:'10分くらい',
   goal:c=>[`姿を見せずに宝を${c.need}個分集め、出口から逃げる。`,`怪盗のいる部屋に入って捕まえる。または、${c.turns}ターン守りきる。`]},
  maze:{n:'罠師の迷宮',solo:'罠師',duo:'探検隊',time:'5〜10分',
@@ -35,7 +38,7 @@ const INFO={
  path:{n:'みんなで1本道',kind:'協力　1〜8人',time:'5〜10分',goal:c=>`力を合わせて、全員で${c.st}ステージのゴールに着く。`},
  bid:{n:'かぶったら負け',kind:'対戦　3〜6人',time:'5分くらい',goal:c=>'同時に数字を出し、かぶらずに勝って得点を集める。'}
 };
-const ORDER=['thief','maze','block','tag'],ORDER4=[...CARDG],ORDER2=['dict','odd','bid'],ORDER3=['escape','yell','yatai','ship','path','draw'],GROUPS=[['みんなで協力',ORDER3],['全員で対戦',ORDER2],['トランプ',ORDER4],['1人 対 みんな',ORDER]];
+const ORDER=['thief','maze','block','tag'],ORDER4=[...CARDG],ORDER2=['yakata','jin','mini','dict','odd','bid'],ORDER3=['escape','yell','yatai','ship','path','draw'],GROUPS=[['みんなで協力',ORDER3],['全員で対戦',ORDER2],['トランプ',ORDER4],['1人 対 みんな',ORDER]];
 const ART={
  thief:`<svg viewBox="0 0 170 150" preserveAspectRatio="xMidYMid slice"><rect width="170" height="150" fill="#1B2A66"/><path d="M118-10 40 160h130V-10z" fill="#FFCB2E" opacity=".9"/><g fill="#101935"><circle cx="112" cy="50" r="17"/><path d="M84 112c0-28 12-42 28-42s28 14 28 42z"/><rect x="88" y="33" width="48" height="6" rx="3"/><rect x="97" y="18" width="30" height="18" rx="4"/></g><rect x="98" y="45" width="28" height="9" rx="4.500" fill="#E23D28"/><path d="M0 98h170v52H0z" fill="#1B2A66" opacity=".88"/></svg>`,
  maze:`<svg viewBox="0 0 170 150" preserveAspectRatio="xMidYMid slice"><rect width="170" height="150" fill="#2F6B4F"/><g fill="#D6E3C4"><path d="M12 12h42v38H12zM60 12h42v38H60zM108 12h50v38h-50zM12 56h42v38H12zM108 56h50v38h-50z"/></g><path d="M60 56h42v38H60z" fill="#173B2B"/><path d="m64 92 8-28 8 28zM80 92l8-28 8 28z" fill="#E23D28"/><circle cx="33" cy="74" r="12" fill="#1D5BD8"/><circle cx="132" cy="31" r="12" fill="#1D5BD8"/><path d="M0 98h170v52H0z" fill="#2F6B4F" opacity=".9"/></svg>`,
@@ -104,7 +107,7 @@ function onHost(m){
 function doAct(pid,id,a){if(rtOn()&&a.gid===R.gid){const g=got[pid]=got[pid]||[];if(g.includes(id))return;g.push(id);if(g.length>60)g.splice(0,30);R.acks[pid]=Math.max(R.acks[pid]||0,id-60);return apply(pid,a)}
   if(id<=(R.acks[pid]||0)){send('p/'+pid,{t:'view',view:viewOf(pid)});return}R.acks[pid]=id;
   if(a.gid!==R.gid||!R.G){push();return}apply(pid,a)}
-function apply(pid,a){const G=R.G;if(G.over)return;let ok=false;try{ok=GAMES[G.g].act(G,pid,a)}catch(e){console.error(e)}if(isCo(G.g)?ok===true||G.dirty:ok||pid!==R.host){G.dirty=0;push()}finish()}
+function apply(pid,a){const G=R.G;if(G.over)return;let ok=false;try{ok=GAMES[G.g].act(G,pid,a)}catch(e){console.error(e)}if(isCo(G.g)||GAMES[G.g].rtq?ok===true||G.dirty:ok||pid!==R.host){G.dirty=0;push()}finish()}
 // チーム替え：次のチームへ動かす／くじ引き
 function moveTeam(pid){if(!R||R.G||!teamK(R.sel,R.cfg))return;const T=teamsOf(R),k=T.length,c=T.findIndex(t=>t.includes(pid));if(c<0)return;for(let i=1;i<k;i++){const t=(c+i)%k;if(T[t].filter(p=>!isBot(p)).length<6){R.team[pid]=t;return push()}}}
 const shufTeams=()=>{const k=teamK('escape',R.cfg),o=shuf([...Array(k).keys()]);R.team={};shuf(R.players.filter(p=>!p.w).slice(0,maxP('escape',R.cfg))).forEach((p,i)=>R.team[p.id]=o[i%k])};
@@ -119,15 +122,15 @@ function bots(){const G=R?.G,stop=()=>{clearTimeout(botT);botK=''};if(!G||G.over
   if(G.all&&G.phase==='show'&&G.all.every(x=>isBot(x)||GAMES[G.g].cards&&off(x)))return wait('show'+G.round,()=>apply(G.all[0],{k:'next',r:G.round,gid:R.gid}),4500);
   const wl=GAMES[G.g].waiting(G),p=wl.find(isBot)||GAMES[G.g].cards&&wl.find(off);if(!p)return stop();const s=G.teams?.find(t=>t.all.includes(p))||G;
   wait([p,s.round,G.phase].join(),()=>{const a=GAMES[G.g].bot(G,p);if(a){a.gid=R.gid;apply(p,a)}},({block:G.rotOn?500:1300,escape:s.rooms?.[s.round-1]?.k==='maze'?900:G.teams?4000:8000,draw:2500,odd:2200,dict:2500,bid:1200,fugo:1300,baba:1500,shichi:1000,doubt:G.phase==='call'?1300:1500,shinkei:1100,page:1200,poker:1300,bj:800,speed:G.c.lv*(.7+Math.random()*.6)})[G.g]*(isBot(p)?1:3)||900)}
-setInterval(()=>{const G=R?.G;if(G&&!G.over&&GAMES[G.g].time?.(G,Date.now())){push();finish()}},500);
+setInterval(()=>{const G=R?.G;if(G&&!G.over&&GAMES[G.g].time)G.off=[G.solo,...G.duo].filter(p=>!isBot(p)&&!R.players.some(q=>q.id===p&&live(q)));if(G&&!G.over&&GAMES[G.g].time?.(G,Date.now())){push();finish()}},500);
 /* 同時に動くゲームの進行（部屋主の端末） */
 let rtLast=0,rtMq=0,got={};const rpq={};
 const rtOn=()=>!!R?.G&&!!GAMES[R.G.g].rt&&!R.G.over;
 function rtLoop(){const on=rtOn();if(on===!!rtT)return;if(!on){clearInterval(rtT);rtT=null;return}
   got={};rtLast=performance.now();rtT=setInterval(()=>{if(!rtOn())return;const G=R.G,X=GAMES[G.g],now=performance.now(),dt=Math.min(.25,(now-rtLast)/1000);rtLast=now;
-    if(X.coop)G.off=G.all.filter(p=>{const q=R.players.find(x=>x.id===p);return!q||!live(q)});
+    if(X.coop||X.rtq)G.off=G.all.filter(p=>{const q=R.players.find(x=>x.id===p);return!q||!live(q)});
     // 画面を裏に回したなどで間があいたら、小さく刻んで進める
-    for(let d=dt;d>0&&!G.over;d-=.05)X.tick(G,Math.min(d,.05));if(G.dirty){G.dirty=0;push()}const slow=now-rtMq>110;if(slow)rtMq=now;
+    for(let d=dt;d>0&&!G.over;d-=.05)X.tick(G,Math.min(d,.05));if(G.dirty){G.dirty=0;push()}const slow=now-rtMq>Math.max(110,R.players.length*20);if(slow)rtMq=now;
     for(const p of R.players){if(p.id===R.host||!live(p))continue;const m={t:'f',gid:R.gid,n:now,f:X.frame(G,watchOf(p.id)?.as||p.id),a:got[p.id]?.slice(-24)};if(!dcSend(dcs[p.id]?.d,m)&&slow)send('p/'+p.id,m)}
     onFrame({gid:R.gid,n:now,f:X.frame(G,watchOf(R.host)?.as||R.host)});if(G.over){push();finish()}},50)}
 /* 参加者側 */
@@ -162,7 +165,7 @@ const pawn=(x,y,s,c,eye,look)=>`<g transform="translate(${x} ${y}) scale(${s})">
 const CROWD=[[62,128,.86,'#7B50D6',5],[142,116,.86,'#F08A24',-3,'h'],[226,122,.86,'#2FA36B',4],[318,130,.86,'#E8799F',-6],[20,168,.96,'#FFCB2E',7,'h'],[104,160,.96,'#4C82F7',4],[184,158,.96,'#F4F6FF',-2,'z'],[270,162,.96,'#E23D28',-4,'h'],[362,170,.96,'#58B7D8',-7],[-14,214,1.06,'#2FA36B',9],[64,210,1.06,'#E23D28',6],[146,206,1.06,'#E8799F',2,'h'],[232,206,1.06,'#FFCB2E',-3],[314,210,1.06,'#7B50D6',-5,'h'],[398,216,1.06,'#F08A24',-8,'z']];
 function mountHome(){
   $('app').innerHTML=`<div class="hero"><svg viewBox="-30 0 444 250" preserveAspectRatio="xMidYMax meet"><circle cx="352" cy="50" r="33" fill="#FFCB2E"/><circle cx="338" cy="42" r="28" fill="#141B45"/>${[[40,36],[96,58],[176,30],[250,52],[286,20],[4,72],[404,92]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%2?1.8:2.6}" fill="#F4F6FF"/>`).join('')}${CROWD.map(c=>pawn(...c)).join('')}</svg></div>
-  <div class="wrap home"><h1>よなよな遊戯室</h1><p>通話しながら遊ぶゲームとトランプが${GROUPS.reduce((n,x)=>n+x[1].length,1)}種類。1部屋で8人まで（三分割脱出のチーム対抗は16人まで）遊べて、ほかの人は観戦できます。部屋はいくつでも作れます。</p>
+  <div class="wrap home"><h1>よなよな遊戯室</h1><p>通話しながら遊ぶゲームとトランプが${GROUPS.reduce((n,x)=>n+x[1].length,1)}種類。1部屋で8人まで（人狼・停電の館・ミニゲーム大会は15人、三分割脱出のチーム対抗は16人まで）遊べて、ほかの人は観戦できます。部屋はいくつでも作れます。</p>
   <label for="name">名前</label><input id="name" maxlength="10" autocomplete="nickname" placeholder="例：たろう">
   <p class="lb">自分のキャラクター</p><div id="mycol"></div>
   <div style="margin-top:14px"><button class="go" data-do="create">部屋をつくる</button></div>
