@@ -8,6 +8,7 @@
 
 - `index.html`：公開しているページ。ゲームは全部この1ファイルに入っています（自動で作られるので、直接は直しません）
 - `src/`：元のコード
+- `tier/index.html`：「このTier、なんの表？」（https://manecha.github.io/yonayona/tier/ ）。このファイルを直接直します
 
 ## 直すとき
 
