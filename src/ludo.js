@@ -10,7 +10,7 @@ GAMES.ludo={cards:true,
   ev(G,k,o){G.evs.push({id:++G.eid,k,...o});if(G.evs.length>8)G.evs.shift()},
   set(G,p){G.cur=p;G.phase='roll';G.d=0;G.six=0;G.mv=[];G.at=Date.now();G.turn++;G.try_=G.c.tri&&this.stuck(G,p)?3:1},
   stuck(G,p){const E=lgE(G);return G.pos[p].every(q=>q<0||q===E)},
-  safe(G,a){const R=lgR(G.N),k=a%(2*R+1);return G.c.safe==='none'?false:k===R+2||G.c.safe==='std'&&k===(R>>1)},
+  safe(G,a){const R=lgR(G.N),k=a%(2*R+1);const s=G.c.safe;return k===R+2?s==='std'||s==='start':k===(R>>1)&&(s==='std'||s==='star')},
   at_(G,a){const o=[];for(const p of G.all)G.pos[p].forEach((q,i)=>{if(lgOut(G,q)&&lgAbs(G,p,q)===a)o.push([p,i])});return o},
   wall(G,p,a){if(!G.c.blk)return false;const n={};for(const[q]of this.at_(G,a))if(q!==p)n[q]=(n[q]||0)+1;return Object.values(n).some(v=>v>1)},
   moves(G,p,d){const E=lgE(G),o=[];G.pos[p].forEach((q,i)=>{let path;if(q===E)return;if(q<0){if(!(d===6||G.c.out==='16'&&d===1||G.c.out==='any'))return;path=[0]}else{path=[];let z=q,s=1;for(let k=0;k<d;k++){if(z===E){if(G.c.ex==='exact')return;if(G.c.ex==='over')break;s=-1}z+=s;path.push(z)}}
@@ -26,7 +26,7 @@ GAMES.ludo={cards:true,
   go(G,p){const l=G.all;let k=l.indexOf(p);for(let i=0;i<l.length;i++){k=(k+1)%l.length;if(!G.fin.includes(l[k]))break}this.set(G,l[k])},
   sum:(G,p)=>G.pos[p].reduce((a,q)=>a+q+1,0),
   end(G,why){const r=[...G.fin,...G.all.filter(p=>!G.fin.includes(p)).sort((a,b)=>this.sum(G,b)-this.sum(G,a))];r.forEach((p,i)=>G.pts[p]=r.length-1-i);G.fin=r;G.cur=null;G.mv=[];rankOver(G,why)},
-  move(G,m){const p=G.cur,E=lgE(G);G.pos[p][m.i]=m.to;for(const[x,k]of m.cap){G.pos[x][k]=-1;coS(G,p,'cap');coS(G,x,'hit')}
+  move(G,m){const p=G.cur,E=lgE(G);G.pos[p][m.i]=m.to;for(const[x,k]of m.cap){G.pos[x][k]=-1;coS(G,p,'cap');coS(G,x,'hit');const kb=G.kb=G.kb||{};(kb[p]=kb[p]||{})[x]=(kb[p][x]||0)+1}
     this.ev(G,'mv',{p,i:m.i,from:m.from,path:m.path,j:m.j,cap:m.cap,goal:m.goal,fx:m.fx});
     const w=[...new Set(m.cap.map(c=>c[0]))];cSay(G,m.cap.length?`{${p}}が${w.map(x=>`{${x}}`).join('と')}のコマを家に帰した！`:m.goal?`{${p}}のコマがゴール！`:m.from<0?`{${p}}：家から出た`:`{${p}}：${m.path.length}マス${m.fx==='wind'&&m.j!=null?'＋風で4マス':m.fx==='hole'&&m.j!=null?'、穴に落ちて4マスもどる':''}`,m.cap.length?'boom':m.goal?'up':'card',{p});
     if(G.pos[p].every(q=>q===E)){G.fin.push(p);cSay(G,`{${p}}が${G.fin.length}位であがり！`,'win');const l=G.all.filter(x=>!G.fin.includes(x));if(G.c.end==='first'||l.length<2)return this.end(G,G.c.end==='first'?'全部のコマをゴールさせた':'全員の順位が決まった');return this.go(G,p)}
@@ -39,6 +39,6 @@ GAMES.ludo={cards:true,
     if(G.c.tl&&now-G.at>G.c.tl*1000)return this.act(G,G.cur,this.bot(G,G.cur));return false},
   risk(G,p,q){if(!lgOut(G,q))return 0;const a=lgAbs(G,p,q),T=lgT(G);if(this.safe(G,a))return 0;let r=0;for(const x of G.all)if(x!==p)for(const z of G.pos[x]){if(z<0){if(a===lgAbs(G,x,0))r+=1;continue}if(!lgOut(G,z))continue;const d=(a-lgAbs(G,x,z)+T)%T;if(d>0&&d<7&&z+d<=T-2)r+=1}return r},
   bot(G,p){if(G.phase==='roll')return{k:'roll'};const T=lgT(G),v=m=>{let s=m.to*.02;if(m.goal)s+=5;for(const[x,k]of m.cap)s+=4+G.pos[x][k]*.08;if(m.from<0)s+=3.5;if(m.sf)s+=1.6;if(m.to>T-2&&m.from<=T-2)s+=3;s+=this.risk(G,p,m.from)*(1+m.from*.05)*.7-this.risk(G,p,m.to)*(1+m.to*.05)*.7;if(m.fx==='again')s+=1.5;return s+Math.random()*.4};return{k:'mv',i:[...G.mv].sort((a,b)=>v(b)-v(a))[0].i}},
-  view(G,p){return{g:'ludo',all:G.all,pts:G.pts,phase:G.phase,round:1,max:1,cur:G.cur,N:G.N,arm:G.arm,pos:G.pos,d:G.d,mv:G.phase==='move'?this.uni(G):[],evs:G.evs,log:G.log.slice(-9),fin:G.fin,ag:G.ag||'',why:G.why_,try_:G.try_,left:G.c.lim?Math.max(0,G.t0+G.c.lim*6e4-Date.now()):null}}
+  view(G,p){return{g:'ludo',all:G.all,pts:G.pts,phase:G.phase,round:1,max:1,cur:G.cur,N:G.N,arm:G.arm,pos:G.pos,d:G.d,mv:G.phase==='move'?this.uni(G):[],evs:G.evs,log:G.log.slice(-9),fin:G.fin,ag:G.ag||'',kb:G.kb||{},why:G.why_,try_:G.try_,left:G.c.lim?Math.max(0,G.t0+G.c.lim*6e4-Date.now()):null}}
 };
-GAMES.ludo.aw=[['追い返し王','cap',n=>`${n}回、相手を家に帰した`],['ふりだし名人','hit',n=>`${n}回、家に帰された`],['6の達人','six',n=>`6を${n}回出した`]];
+GAMES.ludo.aw=[['追い返し王','cap',n=>`${n}キル（相手を家に帰した）`],['ふりだし名人','hit',n=>`${n}デス（家に帰された）`],['6の達人','six',n=>`6を${n}回出した`]];
