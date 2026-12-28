@@ -187,7 +187,7 @@ function guideHTML(g){
   if(G.flow)add('流れ',gOL(G.flow));
   if(G.html)add(g==='yatai'?'作り方':'役の一覧',G.html);
   if(G.can){let l=G.can.filter(Boolean);if(role)l=[...l.filter(x=>x[0]===role),...l.filter(x=>x[0]!==role)];if(l.length)add('できること',`<dl class="gdl">${l.map(([w,a,b])=>`<div class="${role&&w!==role?'oth':''}"><dt>${w?`<i class="r${w}">${rn[w]}</i>`:''}${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`)}
-  for(const k of['list','list2'])if(G[k])add(G[k][0],dl(G[k][1]));
+  for(const k of['list','list3','list2'])if(G[k])add(G[k][0],dl(G[k][1]));
   const mk=(G.mark||[]).filter(Boolean);if(mk.length)add('マークの見方',`<ul class="gmk">${mk.map(([i,a,b])=>`<li><i>${i}</i><span><b>${a}</b>${b}</span></li>`).join('')}</ul>`);
   if(G.ctl)add('操作',`<ul class="gul">${G.ctl.map(x=>`<li>${x}</li>`).join('')}</ul>`);
   add('細かいルール',`<dl class="gqa">${G.qa.filter(Boolean).map(([q,a])=>`<div><dt>${q}</dt><dd>${a}</dd></div>`).join('')}</dl>`);
