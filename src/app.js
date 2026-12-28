@@ -38,7 +38,7 @@ const INFO={
  path:{n:'みんなで1本道',kind:'協力　1〜8人',time:'5〜10分',goal:c=>`力を合わせて、全員で${c.st}ステージのゴールに着く。`},
  bid:{n:'かぶったら負け',kind:'対戦　3〜6人',time:'5分くらい',goal:c=>'同時に数字を出し、かぶらずに勝って得点を集める。'}
 };
-const ORDER=['thief','maze','block','tag'],ORDER4=[...CARDG],ORDER2=['yakata','jin','mini','dict','odd','bid'],ORDER3=['escape','yell','yatai','ship','path','draw'],GROUPS=[['みんなで協力',ORDER3],['全員で対戦',ORDER2],['カード・トランプ',ORDER4],['1人 対 みんな',ORDER]];
+const ORDER=['thief','maze','block','tag'],ORDER4=[...CARDG],ORDER2=['yakata','jin','mini','ludo','dict','odd','bid'],ORDER3=['escape','yell','yatai','ship','path','draw'],GROUPS=[['みんなで協力',ORDER3],['全員で対戦',ORDER2],['カード・トランプ',ORDER4],['1人 対 みんな',ORDER]];
 const ART={
  thief:`<svg viewBox="0 0 170 150" preserveAspectRatio="xMidYMid slice"><rect width="170" height="150" fill="#1B2A66"/><path d="M118-10 40 160h130V-10z" fill="#FFCB2E" opacity=".9"/><g fill="#101935"><circle cx="112" cy="50" r="17"/><path d="M84 112c0-28 12-42 28-42s28 14 28 42z"/><rect x="88" y="33" width="48" height="6" rx="3"/><rect x="97" y="18" width="30" height="18" rx="4"/></g><rect x="98" y="45" width="28" height="9" rx="4.500" fill="#E23D28"/><path d="M0 98h170v52H0z" fill="#1B2A66" opacity=".88"/></svg>`,
  maze:`<svg viewBox="0 0 170 150" preserveAspectRatio="xMidYMid slice"><rect width="170" height="150" fill="#2F6B4F"/><g fill="#D6E3C4"><path d="M12 12h42v38H12zM60 12h42v38H60zM108 12h50v38h-50zM12 56h42v38H12zM108 56h50v38h-50z"/></g><path d="M60 56h42v38H60z" fill="#173B2B"/><path d="m64 92 8-28 8 28zM80 92l8-28 8 28z" fill="#E23D28"/><circle cx="33" cy="74" r="12" fill="#1D5BD8"/><circle cx="132" cy="31" r="12" fill="#1D5BD8"/><path d="M0 98h170v52H0z" fill="#2F6B4F" opacity=".9"/></svg>`,
@@ -125,7 +125,7 @@ function bots(){const G=R?.G,stop=()=>{clearTimeout(botT);botK=''};if(!G||G.over
   // 人間が考えているあいだは、先にCPUの分を決めておく
   if(G.all&&G.phase==='show'&&G.all.every(x=>isBot(x)||GAMES[G.g].cards&&off(x)))return wait('show'+G.round,()=>apply(G.all[0],{k:'next',r:G.round,gid:R.gid}),4500);
   const wl=GAMES[G.g].waiting(G),p=wl.find(isBot)||wl.find(kd)||GAMES[G.g].cards&&wl.find(off);if(!p)return stop();const s=G.teams?.find(t=>t.all.includes(p))||G;
-  wait([p,s.round,G.phase].join(),()=>{const a=GAMES[G.g].bot(G,p);if(a){a.gid=R.gid;apply(p,a)}},({block:G.rotOn?500:1300,escape:s.rooms?.[s.round-1]?.k==='maze'?900:G.teams?4000:8000,draw:2500,odd:2200,dict:2500,bid:1200,fugo:1300,baba:1500,shichi:1000,doubt:G.phase==='call'?1300:1500,shinkei:1100,page:1200,last:1200,poker:1300,bj:800,speed:G.c.lv*(.7+Math.random()*.6)})[G.g]*(isBot(p)?1:3)||900)}
+  wait([p,s.round,G.phase].join(),()=>{const a=GAMES[G.g].bot(G,p);if(a){a.gid=R.gid;apply(p,a)}},({block:G.rotOn?500:1300,escape:s.rooms?.[s.round-1]?.k==='maze'?900:G.teams?4000:8000,draw:2500,odd:2200,dict:2500,bid:1200,fugo:1300,baba:1500,shichi:1000,doubt:G.phase==='call'?1300:1500,shinkei:1100,page:1200,last:1200,ludo:1500,poker:1300,bj:800,speed:G.c.lv*(.7+Math.random()*.6)})[G.g]*(isBot(p)?1:3)||900)}
 setInterval(()=>{const G=R?.G;if(G&&!G.over&&GAMES[G.g].time)G.off=[G.solo,...G.duo].filter(p=>!isBot(p)&&!R.players.some(q=>q.id===p&&live(q)));if(G&&!G.over&&GAMES[G.g].time?.(G,Date.now())){push();finish()}},500);
 /* 同時に動くゲームの進行（部屋主の端末） */
 let rtLast=0,rtMq=0,got={};const rpq={};
