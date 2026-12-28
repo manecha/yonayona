@@ -1,12 +1,12 @@
 /* ===== 三分割脱出：チーム対抗 ===== 1チームごとに、いつもの三分割脱出をそのまま1つずつ持つ */
 const TN=[['赤チーム','#E23D28'],['青チーム','#5B8CFF'],['黄チーム','#FFCB2E'],['緑チーム','#2FA36B']];
-const teamK=(g,cfg)=>g==='escape'?+(cfg?.escape?.team||0):0;
-const maxP=(g,cfg)=>{const k=teamK(g,cfg);return k?Math.min(16,k*6):MAXP[g]};
+const TGM={escape:[6,3,0],crowd:[8,1,2]},teamK=(g,cfg)=>TGM[g]?+(cfg?.[g]?.team??TGM[g][2]):0; // [1チームの最大, CPUで足す人数, 標準のチーム数]
+const maxP=(g,cfg)=>{const k=teamK(g,cfg);return k&&g==='escape'?Math.min(16,k*6):MAXP[g]};
 // だれがどのチームか。決まっていない人は人数の少ないチームへ、3人に足りないチームにはCPU
-function teamsOf(r){const k=teamK('escape',r.cfg);if(!k)return null;const T=[...Array(k)].map(()=>[]),late=[];
-  for(const p of r.players.filter(p=>!p.w).map(p=>p.id).slice(0,maxP('escape',r.cfg))){const t=r.team?.[p];if(t!=null&&t<k&&T[t].length<6)T[t].push(p);else late.push(p)}
+function teamsOf(r){const g=r.sel,k=teamK(g,r.cfg);if(!k)return null;const[mx,pad]=TGM[g],T=[...Array(k)].map(()=>[]),late=[];
+  for(const p of r.players.filter(p=>!p.w).map(p=>p.id).slice(0,maxP(g,r.cfg))){const t=r.team?.[p];if(t!=null&&t<k&&T[t].length<mx)T[t].push(p);else late.push(p)}
   for(const p of late)T.reduce((a,b)=>b.length<a.length?b:a).push(p);
-  let c=0;for(const t of T)while(t.length<3)t.push('cpu'+(++c));return T}
+  let c=0;for(const t of T)while(t.length<pad)t.push('cpu'+(++c));return T}
 {const E=GAMES.escape,I=E.init,A=E.act,TI=E.time,VW=E.view,WA=E.waiting,B=E.bot,sub=(G,p)=>G.teams.find(t=>t.all.includes(p)),done=s=>s.over?.ok?s.max:s.round-1;
 E.init=function(solo,duo,c,T){if(!T)return I.call(this,solo,duo,c);
   const G={...base3('escape',solo,duo),c,phase:'play',max:c.rooms},K=pickKinds(KINDS.filter(k=>c[k]),c.rooms);G.teams=T.map(t=>I.call(this,t[0],t.slice(1),c,K));const a=G.teams[0];
