@@ -5,7 +5,7 @@ const mOn=(el,f)=>{el.onpointerdown=e=>{const b=e.target.closest('[data-m]');if(
 const mCv=(el,h=1)=>{el.innerHTML='<canvas class="mcv"></canvas>';const c=el.firstChild,d=Math.min(2,devicePixelRatio||1),W=el.clientWidth,H=Math.min(W*h,innerHeight*.56);c.style.height=H+'px';c.width=W*d;c.height=H*d;const x=c.getContext('2d');x.scale(d,d);return{c,x,W,H,at:e=>{const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}}};
 const mShuf=(r,a)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},mInt=(r,a,b)=>a+Math.floor(r()*(b-a+1));
 const mSp=(e,t)=>{const s=document.createElement('i');s.className='msp';s.textContent=t||'';s.style.left=e.clientX+'px';s.style.top=e.clientY+'px';document.body.append(s);setTimeout(()=>s.remove(),450)};
-const MBEST=['uniq','same','hold','color','avg','wari'],mBest=k=>MBEST.includes(k)?null:(disk('mbest')||{})[k];
+const MBEST=['uniq','same','hold','color','avg','wari','mid','low','pig','bj21','boxes','minor','gjan','nbr','greed','hilo'],mBest=k=>MBEST.includes(k)?null:(disk('mbest')||{})[k];
 const mPop=(b,ok)=>{b.classList.remove('good','ng');void b.offsetWidth;b.classList.add(ok?'good':'ng')};
 const MAR=['↑','→','↓','←'],MCOL=[['あか','#E23D28'],['あお','#1D5BD8'],['きいろ','#E0A400'],['みどり','#12804F']];
 const mAr=(k,c,s=120)=>`<svg viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true"><path d="M50 8l36 40H66v42H34V48H14z" fill="${c}" stroke="#101935" stroke-width="5" stroke-linejoin="round" transform="rotate(${k*90} 50 50)"/></svg>`;
@@ -53,7 +53,7 @@ const MGP={
 UI.mini={
   mount(){wide();$('board').innerHTML='<div id="mh"></div><div id="ms"></div>'},
   run(g){const u=ui,S=g.cur,M=MGS[S.k],el=$('ms');u.run=g.round;u.st=null;const T0=performance.now()+4300,tok=u.tok={};let last=performance.now(),G0=null,over=0,cn=9;
-    const bs=mBest(S.k);el.innerHTML=`<div class="mintro c${M[2]}"><small>${g.round}種目目　${MGCAT[M[2]]}</small>${this.sp(g)}<h3>${M[0]}</h3><svg class="mdm" viewBox="0 0 160 100" aria-hidden="true">${MDM[S.k]()}</svg><p>${typeof M[1]==='function'?M[1](S):M[1]}</p>${bs?`<small>自己ベスト　${esc(bs[1])}</small>`:''}<b class="mcd" id="mcd">4</b></div>`;sfx('drum');
+    const bs=mBest(S.k);el.innerHTML=`<div class="mintro c${M[2]}"><small>${g.round}種目目　${MGCAT[M[2]]}</small>${this.sp(g)}<h3>${M[0]}</h3><svg class="mdm" viewBox="0 0 160 100" aria-hidden="true">${(MDM[S.k]||MDM.same)()}</svg><p>${typeof M[1]==='function'?M[1](S):M[1]}</p>${bs?`<small>自己ベスト　${esc(bs[1])}</small>`:''}<b class="mcd" id="mcd">4</b></div>`;sfx('drum');
     const done=(v,t)=>{if(over||u.tok!==tok)return;over=1;u.my=[v,t];u.nb=0;if(v!=null&&!MBEST.includes(S.k)){const b=mBest(S.k);if(!b||v>b[0]){const a=disk('mbest')||{};a[S.k]=[v,String(t)];disk('mbest',a);u.nb=b?1:0}}act({k:'sc',v,t:String(t),r:g.round});if(v==null)sfx('bad');else if(!['hold',...MGRP].includes(S.k))sfx('star');setTimeout(()=>{if(u.tok===tok&&V?.g?.phase==='play')this.wait(V.g)},1100)};
     const loop=()=>{if(ui!==u||u.tok!==tok||!V?.g||V.g.phase!=='play')return;const n=performance.now(),dt=Math.min(.1,(n-last)/1000);last=n;
       if(n<T0){const c=Math.ceil((T0-n)/1000);if(c!==cn){cn=c;sfx('tick');const e=$('mcd');if(e){e.textContent=c;e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}}}

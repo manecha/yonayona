@@ -57,14 +57,17 @@ const MGS={
  avg:['3分の2をねらえ','0〜100の数を選べ。<b>全員の平均の、3分の2</b>に近い人が勝ち','g',15,()=>[pick([12,18,22,25,30,33,33,40,45,50,60]),'']],
  wari:['山分け',S=>`<b>${S.n}個</b>の宝を取り合う。多く取るほど上。ただし合計が${S.n}個をこえたら、<b>一番多く取った人は失格</b>`,'g',12,()=>[2+rint(8),'']]
 };
+const MGSEEN=new Set;
 const MGRP=['uniq','same','avg','wari']; // ほかの人の選び方で結果が決まる種目
 const MGK=Object.keys(MGS),MGCAT={r:'反射神経',b:'頭の回転',f:'感覚',g:'かけひき'},MPT=[10,8,7,6,5,4,3,2,1];
 const mRng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 GAMES.mini={
   init(solo,duo,c){const all=[solo,...duo],G={g:'mini',solo,duo,all,c,pts:Object.fromEntries(all.map(p=>[p,0])),round:0,max:c.rounds,phase:'play',cur:null,res:{},hist:[],over:null};this.nx(G);return G},
-  pool:G=>{const l=MGK.filter(k=>G.c['m_'+MGS[k][2]]);return l.length?l:MGK},
-  nx(G){G.round++;const p=this.pool(G);let l=p.filter(k=>!G.hist.includes(k));if(!l.length){G.hist=G.hist.slice(-1);l=p.filter(k=>!G.hist.includes(k));if(!l.length)l=p}const lc=G.hist.length?MGS[G.hist.at(-1)][2]:'';const m=l.filter(k=>MGS[k][2]!==lc);const k=pick(m.length?m:l);G.hist.push(k);
-    const seed=1+rint(1e9),S={k,seed,big:G.c.last&&G.round===G.max&&G.max>1?2:1,sec:MGS[k][3]};if(k==='stop')S.a=5+rint(5);if(k==='exact')S.a=14+rint(15);if(k==='hold')S.b=2.6+Math.random()*7;if(k==='uniq')S.n=Math.max(4,G.all.length+1);if(k==='wari')S.n=G.all.length*5;// 特別な種目：チーム戦（勝った組は全員に点）と、逆転（下位半分は点が2倍）
+  pool:G=>{const l=MGK.filter(k=>G.c['m_'+MGS[k][2]]&&(G.c.set!=='new'||!MGOLD.has(k)));return l.length?l:MGK},
+  nx(G){G.round++;const p=this.pool(G);let l=p.filter(k=>!G.hist.includes(k));
+    // 前の大会までに出た種目は、ひと回りするまで出さない
+    {const f=l.filter(k=>!MGSEEN.has(k));if(f.length)l=f;else if(p.length>8)MGSEEN.clear()}if(!l.length){G.hist=G.hist.slice(-1);l=p.filter(k=>!G.hist.includes(k));if(!l.length)l=p}const lc=G.hist.length?MGS[G.hist.at(-1)][2]:'';const m=l.filter(k=>MGS[k][2]!==lc);const mm=m.length?m:l,cs=[...new Set(mm.map(k=>MGS[k][2]))].flatMap(c=>Array({r:3,b:3,f:2,g:2}[c]).fill(c)),cc=pick(cs),k=pick(mm.filter(k=>MGS[k][2]===cc));G.hist.push(k);MGSEEN.add(k);
+    const seed=1+rint(1e9),S={k,seed,big:G.c.last&&G.round===G.max&&G.max>1?2:1,sec:MGS[k][3]};if(k==='stop')S.a=5+rint(5);if(k==='exact')S.a=14+rint(15);if(k==='hold')S.b=2.6+Math.random()*7;if(k==='uniq')S.n=Math.max(4,G.all.length+1);if(k==='wari')S.n=G.all.length*5;if(k==='low')S.n=Math.max(5,G.all.length+1);if(k==='greed')S.n=Math.max(2,Math.floor(G.all.length/3));if(k==='press3')S.a=3+rint(5);// 特別な種目：チーム戦（勝った組は全員に点）と、逆転（下位半分は点が2倍）
     if(G.c.sp&&S.big<2){const n=G.all.length,q=G.round%5;if(q===3&&n>=4&&!MGRP.includes(k)){S.md='team';S.tm=Object.fromEntries(shuf([...G.all]).map((p,i)=>[p,i%2]))}else if(q===0&&G.round>1&&n>2){const s=[...G.all].sort((a,b)=>G.pts[a]-G.pts[b]);S.md='back';S.low=s.filter(p=>G.pts[p]<=G.pts[s[Math.floor(n/2)-1]]&&G.pts[p]<G.pts[s[n-1]]);if(!S.low.length)delete S.md}}
     G.cur=S;G.res={};G.ok={};G.phase='play';G.end=Date.now()+(S.sec+7.5)*1000},
   act(G,p,a){if(!G.all.includes(p)||a.r!==G.round)return false;
@@ -73,6 +76,7 @@ GAMES.mini={
   rank(G){const S=G.cur,A=G.all;for(const p of A)if(!G.res[p]){if(isBot(p)){const[v,t]=MGS[S.k][4](S);G.res[p]={v,t}}else G.res[p]={v:null,t:'時間切れ'}}
     if(S.k==='uniq'||S.k==='same'){const n={};for(const p of A){const v=G.res[p].v;if(v!=null)n[v]=(n[v]||0)+1}for(const p of A){const r=G.res[p];if(r.v==null)continue;r.c=r.v;if(S.k==='uniq'){r.t=`${r.v}${n[r.v]>1?'（かぶり）':''}`;if(n[r.v]>1)r.v=null}else{r.t=n[r.v]>1?`${n[r.v]}人が同じ`:'自分だけ';r.v=n[r.v]>1?n[r.v]:null}}}
     if(S.k==='avg'){const l=A.filter(p=>G.res[p].v!=null),m=l.reduce((a,p)=>a+G.res[p].v,0)/(l.length||1)*2/3;S.hit=r2(m);for(const p of l){const r=G.res[p];r.t=`${r.v}（ねらい${m.toFixed(1)}）`;r.v=-Math.abs(r.v-m)}}
+    if(MGJ[S.k])MGJ[S.k](A.filter(p=>G.res[p].v!=null),G);
     if(S.k==='wari'){const l=A.filter(p=>G.res[p].v!=null),n=l.reduce((a,p)=>a+G.res[p].v,0),mx=Math.max(...l.map(p=>G.res[p].v));for(const p of l){const r=G.res[p];r.t=`${r.v}個`;if(n>S.n&&r.v===mx){r.v=null;r.t+='（取りすぎ）'}}}
     const s=[...A].sort((a,b)=>(G.res[b].v??-1e9)-(G.res[a].v??-1e9));const od=l=>Object.fromEntries(l.map(p=>[p,l.filter(q=>G.pts[q]>G.pts[p]).length])),o0=od(A);let k=0;s.forEach((p,i)=>{const r=G.res[p];if(i&&r.v!==G.res[s[i-1]].v)k=i;r.k=r.v==null?null:k+1;r.g=r.v==null?0:(MPT[k]??1)*S.big*(S.low?.includes(p)?2:1);if(r.k===1)coS(G,p,'win');if(r.v==null)coS(G,p,'out');if(r.k&&r.k<=3)coS(G,p,'top')});
     if(S.md==='team'){const a=[0,1].map(t=>{const l=A.filter(p=>S.tm[p]===t);return l.reduce((x,p)=>x+G.res[p].g,0)/l.length});S.av=a.map(v=>Math.round(v*10)/10);S.wt=a[0]===a[1]?null:a[0]>a[1]?0:1;if(S.wt!=null)for(const p of A)if(S.tm[p]===S.wt){G.res[p].g+=5;coS(G,p,'team')}}
