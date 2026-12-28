@@ -55,7 +55,7 @@ const pRope=(G)=>G.lv.mod.rope;
 GAMES.path={...coCommon,
   init(solo,duo,c){const G=coNew('path',solo,duo,c);const ms=['chase','dark','low',...(G.all.length>1?['rope','rev']:[])];Object.assign(G,{st:0,fall:0,best:0,rest:0,rs:0,ml:[]});for(let i=0;i<6;i++)G.ml.push(...shuf([...ms]));G.P={};this.stage(G);return G},
   stage(G){G.st++;const f=['hard','oni'].includes(G.c.lv)?1:2;G.lv=pathStage(G.st,G.all.length,G.c,G.c.mod&&G.st>f?G.ml[G.st-f-1]:null);G.cp=-1;G.seen={};this.reset(G);G.dirty=1},
-  spawn(G,i){const x=G.cp<0?2.2:G.lv.sg[G.cp].x-1.2;return[r2(x+i*.7-(G.cp<0?0:Math.min(G.all.length-1,5)*.35)),PG]},
+  spawn(G,i){const x=G.cp<0?2.2:G.lv.sg[G.cp].x-1.2;const m=G.all.length-1,d=G.cp<0?.7:Math.min(.7,2.1/Math.max(1,m));let z=x+i*d-(G.cp<0?0:m*d/2);if(G.cp>=0)for(let q=0;q<9&&z<x+.9&&G.lv.t[PG][Math.floor(z)]!=='#';q++)z+=.35;return[r2(z),PG]},
   reset(G){const L=G.lv,k=G.cp;G.bx=L.box.map(b=>b.s<k&&G.bx?b.max:b.x);G.ly=L.lift.map(l=>l.y0);G.lw=L.lift.map(l=>[0,Math.min(l.need,G.all.length)]);G.bt=L.btn.map((b,i)=>b.latch&&b.s<k&&G.bt?.[i]?1:0);G.cr={};G.sb=L.sca.map(()=>PG);G.sn2=L.sca.map(()=>[0,1]);G.kh=L.key.map(()=>null);G.lk=L.lock.map((b,i)=>b.s<k&&G.lk?.[i]?1:0);G.sy=L.syn.map((b,i)=>b.s<k&&G.sy?.[i]?1:0);G.bg=L.brg.map(()=>[0,0,0]);G.ch=(k<0?-4:L.sg[k].x-2)-9;G.rs++;G.all.forEach((p,i)=>{const[x,y]=this.spawn(G,i);G.P[p]={x,y,s:0,f:1,g:1,in:0}})},
   die(G,p,k){G.fall++;coS(G,p,'fa');coEv(G,{k:'fall',p,h:k});this.reset(G)},
   act(G,p,a){const o=G.P[p];if(!o||G.over)return false;if(a.k==='pos'){if(a.rs!==G.rs||G.rest>0||!Number.isFinite(a.x)||!Number.isFinite(a.y))return 2;o.x=a.x;o.y=a.y;o.s=a.s|0;o.f=a.f<0?-1:1;o.g=a.g?1:0;if(a.j){coS(G,p,'ju',a.j)}return 2}
@@ -82,9 +82,10 @@ GAMES.path={...coCommon,
     // 追いかけてくる闇
     if(L.mod.chase){G.ch+=dt*(1.55+G.st*.06)*L.chv;const last=Math.min(...ps.map(o=>o.x));if(last-G.ch>11)G.ch=last-11;if(ps.some(o=>o.x<G.ch)){const p=on1(G).find(p=>G.P[p].x<G.ch);return this.die(G,p,'闇')}}
     // 中間地点とゴール
-    const mn=Math.min(...ps.map(o=>o.x));L.sg.forEach((s,i)=>{if(i>G.cp&&i%L.cpn===0&&mn>s.x-.6&&ps.every(o=>o.y>PG-1.5)){G.cp=i;if(i)coEv(G,{k:'cp'})}});
-    if(ps.every(o=>Math.abs(o.x-L.goal)<1.9&&o.g)){G.rest=2.6;coEv(G,{k:'goal'})}},
-  frame(G,p){return{c:r2(G.count),t:r2(G.t),st:G.st,fall:G.fall,rs:G.rs,rest:r2(Math.max(0,G.rest)),sp:Object.fromEntries(G.all.map((q,i)=>[q,this.spawn(G,i)])),bx:G.bx.map(r2),ly:G.ly.map(r2),lw:G.lw,pn:G.lv.box.map((b,i)=>[G['pn'+i]||0,Math.min(b.need,on1(G).length)]),ln:on1(G).length,bt:G.bt.map(v=>v>0?1:0),cr:Object.fromEntries(Object.entries(G.cr).map(([k,v])=>[k,r2(v)])),sn:Object.keys(G.seen),sb:G.sb.map(r2),sq:G.sn2,kh:G.kh.map(p=>p?G.all.indexOf(p):-1),lk:G.lk,sy:G.sy,bg:G.bg.map(b=>[b[0],b[1]>0?1:0,b[2]>0?1:0]),ch:G.lv.mod.chase?r2(G.ch):null,cp:G.cp,pl:G.all.filter(q=>!G.off.includes(q)).map(q=>{const o=G.P[q];return[q,r2(o.x),r2(o.y),o.f,o.s,o.g]}),ev:coEvs(G)}},
+    // 旗は、こえたことを1人ずつ覚えておく（同じ瞬間にそろわなくてよい）
+    if(!n)return;for(const o of ps)L.sg.forEach((s,i)=>{if(i%L.cpn===0&&o.x>s.x-1.3)o.k=Math.max(o.k??-1,i)});const ck=Math.min(...ps.map(o=>o.k??-1));if(ck>G.cp){G.cp=ck;if(ck)coEv(G,{k:'cp'})}
+    if(ps.every(o=>o.x>L.goal-1.9)){G.rest=2.6;coEv(G,{k:'goal'})}},
+  frame(G,p){return{c:r2(G.count),t:r2(G.t),st:G.st,fall:G.fall,rs:G.rs,rest:r2(Math.max(0,G.rest)),sp:Object.fromEntries(G.all.map((q,i)=>[q,this.spawn(G,i)])),bx:G.bx.map(r2),ly:G.ly.map(r2),lw:G.lw,pn:G.lv.box.map((b,i)=>[G['pn'+i]||0,Math.min(b.need,on1(G).length)]),ln:on1(G).length,bt:G.bt.map(v=>v>0?1:0),cr:Object.fromEntries(Object.entries(G.cr).map(([k,v])=>[k,r2(v)])),sn:Object.keys(G.seen),sb:G.sb.map(r2),sq:G.sn2,kh:G.kh.map(p=>p?G.all.indexOf(p):-1),lk:G.lk,sy:G.sy,bg:G.bg.map(b=>[b[0],b[1]>0?1:0,b[2]>0?1:0]),ch:G.lv.mod.chase?r2(G.ch):null,cp:G.cp,cn:on1(G).filter(q=>(G.P[q].k??-1)>=Math.max(0,G.cp)+G.lv.cpn).length,pl:G.all.filter(q=>!G.off.includes(q)).map(q=>{const o=G.P[q];return[q,r2(o.x),r2(o.y),o.f,o.s,o.g]}),ev:coEvs(G)}},
   rep(G,ok){const k=G.fall/G.c.st;return{star:k<=1?3:k<=3?2:1,aw:coAw(G,[['鍵の番人','ke',n=>`鍵を${n}回取った`],['先頭の勇者','bu',n=>`足場のボタンを${n}回押した`],['はね回り賞','ju',n=>`${n}回ジャンプした`],['おっちょこちょい','fa',n=>`${n}回やり直しの原因になった`]]),m:[-Math.round(G.t),mmss(G.t)]}},
   view(G,p){return{g:'path',all:G.all,phase:G.phase,st:G.st,lv:G.lv}}
 };

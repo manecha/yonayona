@@ -79,7 +79,7 @@ UI.road={
     // 入口（工事の門）とゴール（ちょうちんの門）
     for(const[P,t,col]of[[L.s,'入口','#2FA36B'],[L.g,'ゴール','#E23D28']]){const a=X(P[0]),b=Y(P[1]),w=1.35*s,h=2.7*s;c.fillStyle=col;c.globalAlpha=.16;c.fillRect(a-w,b-h,w*2,h);c.globalAlpha=1;for(const z of[-1,1])rr(c,a+z*w-s*.11,b-h,s*.22,h,3,col,'#101935',2);rr(c,a-w-s*.25,b-h-s*.35,w*2+s*.5,s*.42,4,col,'#101935',2);if(t==='ゴール')for(const z of[-.62,0,.62]){const y=b-h+s*.4;c.fillStyle='rgba(255,220,120,.25)';c.beginPath();c.arc(a+z*w,y,s*.5,0,7);c.fill();c.beginPath();c.ellipse(a+z*w,y,s*.23,s*.29,0,0,7);c.fillStyle='#FFDF7A';c.fill();c.strokeStyle='#101935';c.lineWidth=2;c.stroke()}T(c,t,a,b-h-s*.5,Math.max(12,s*.5),'#fff','center','#101935')}},
   frame(u){const g=V.g,q=coCv();if(!q)return;const{c,W,H}=q,dt=coDt(u),now=performance.now(),L=RST[g.st];lerpO(u,dt);const ph=g.phase,run=ph==='run'&&F?.ph==='run'&&F.rn===g.rn&&F.c<=0;
-    if(u.nu!==g.rn&&ph==='run'){u.nu=g.rn;u.B=null;u.loc=rLoc();u.t=0;u.gh=0;u.dn=0;u.acc=0;u.pf=-9e3;if(!V.watch&&!g.over)u.p=rNew(L);u.o={}}
+    if(u.nu!==g.rn&&ph==='run'){u.nu=g.rn;coRel(u);u.B=null;u.loc=rLoc();u.t=0;u.gh=0;u.dn=0;u.acc=0;u.pf=-9e3;if(!V.watch&&!g.over)u.p=rNew(L);u.o={}}
     if(!u.B||u.Bk!==g.pc.length+'_'+g.rn+ph){u.Bk=g.pc.length+'_'+g.rn+ph;u.B=rBuild(L,g.pc.map(z=>({...z})))}
     if(ph==='run'&&F?.ph==='run'){const tt=F.t+(run?Math.min(.25,(now-F.at)/1000):0);if(Math.abs(u.t-tt)>.6)u.t=tt;else u.t+=(run?dt:0)+(tt-u.t)*.05}const t=ph==='run'?u.t:now/1000,loc=ph==='run'?u.loc:rLoc();
     // 自分を動かす
