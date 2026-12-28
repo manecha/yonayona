@@ -3,6 +3,7 @@
    位置の単位はマス。x は体のまん中、y は足元（下向きが正） */
 const RB={w:.3,h:.84,V:6.2,J:13.2,G:34};
 // 部品：c=使うマス（向き0のとき） t=種類 b土台 w罠 s仕掛け rt=向きの数
+const rSq=n=>[...Array(n*n).keys()].map(i=>[i%n,i/n|0]);
 const RP={
  plank:{n:'足場板',d:'乗れる長い板',c:[[0,0],[1,0],[2,0]],t:'b',rt:2,w:9},
  long:{n:'鉄骨',d:'とても長い足場',c:[[0,0],[1,0],[2,0],[3,0],[4,0]],t:'b',rt:2,w:6},
@@ -35,8 +36,12 @@ const RP={
  punch:{n:'とび出すグローブ',d:'ときどきとび出して、遠くまでなぐり飛ばす',c:[[0,0]],t:'w',rt:4,w:7},
  bat:{n:'コウモリ',d:'まわりを、だ円に飛び回る',c:[[0,0]],t:'w',rt:1,w:5},
  drop:{n:'落ちる看板',d:'下を通ると落ちてくる',c:[[0,0],[1,0]],t:'w',rt:1,w:5},
- bomb:{n:'とりこわし',d:'3×3マスにかかっている部品を消す',c:[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]],t:'x',rt:1,w:6}};
-const RPK=Object.keys(RP);
+ bomb1:{n:'小さい爆弾',d:'重ねた部品を1つこわす',c:[[0,0]],t:'x',rt:1,w:4},
+ bomb:{n:'爆弾',d:'3×3マスの部品をまとめてこわす',c:rSq(3),t:'x',rt:1,w:4},
+ bomb5:{n:'大爆弾',d:'5×5マスの部品をまとめてこわす',c:rSq(5),t:'x',rt:1,w:1.5}};
+const RPK=Object.keys(RP),RBM=RPK.filter(k=>RP[k].t==='x'),isBm=k=>RP[k]?.t==='x';
+// 爆弾でこわれる部品
+const rBreak=(pc,k,x,y)=>{const cs=RP[k].c;return pc.filter(q=>rCells(q.k,q.r).some(([a,b])=>cs.some(([c,d])=>c+x===a+q.x&&d+y===b+q.y)))};
 // ステージについている仕掛け（部品ではないので、こわせない）
 const RSN={train:'電車'};
 // さわったあと2秒のうちに落ちたら、その部品のせいにする
@@ -66,7 +71,7 @@ const rIn=(L,x,y)=>L.r.some(q=>x>=q[0]&&x<q[0]+q[2]&&y>=q[1]&&y<q[1]+q[3]);
 const rZone=(L,x,y)=>[L.s,L.g].some(([a,b])=>x+1>a-1.6&&x<a+1.6&&y+1>b-3&&y<b);
 // 置けるか。理由を返す（空なら置ける）
 function rCan(L,pc,k,x,y,r){const cs=rCells(k,r).map(([a,b])=>[a+x,b+y]);if(cs.some(([a,b])=>a<0||b<0||a>=L.w||b>=L.h))return'外に出ている';
-  if(k==='bomb')return pc.some(q=>rCells(q.k,q.r).some(([a,b])=>cs.some(([c,d])=>c===a+q.x&&d===b+q.y)))?'':'消す部品がない';
+  if(isBm(k))return rBreak(pc,k,x,y).length?'':'こわす部品に重ねて置く';
   if(cs.some(([a,b])=>rIn(L,a,b)))return'足場と重なっている';if(cs.some(([a,b])=>rZone(L,a,b)))return'入口とゴールの前には置けない';
   if(pc.some(q=>rCells(q.k,q.r).some(([a,b])=>cs.some(([c,d])=>c===a+q.x&&d===b+q.y))))return'ほかの部品と重なっている';return''}
 const RSOL={blink:1,zap:1,punch:1,plank:1,long:1,block:1,small:1,stair:1,crumb:1,ice:1,belt:1,glue:1,spring:1,fan:1,mag:1,shot:1,laser:1,steam:1,blade:1,pend:1,pass:1};
@@ -150,15 +155,17 @@ function rStep(B,o,inp,t,dt,loc){const L=B.L,ov=(a,m=0)=>o.x+RB.w>a.x+1e-4&&o.x-
 
 GAMES.road={...coCommon,coop:0,rtq:true,nb:1,
   init(solo,duo,c){const G=coNew('road',solo,duo,c);G.st=c.st==='rand'?rint(RST.length):+c.st;Object.assign(G,{rn:0,pc:[],pid:0,P:{},hist:[],count:0});G.pts=Object.fromEntries(G.all.map(p=>[p,0]));G.log=Object.fromEntries(G.all.map(p=>[p,[]]));G.mk=[];this.put(G);return G},
-  card(G,t){const l=RPK.filter(k=>RP[k].t!=='x'?!t||(t==='b'?RP[k].t==='b'||k==='spring':t==='w'?RP[k].t==='w':1):!t&&G.pc.length>3);let n=Math.random()*l.reduce((a,k)=>a+RP[k].w,0);for(const k of l)if((n-=RP[k].w)<=0)return k;return l[0]},
-  put(G){G.rn++;G.phase='put';G.hand={};G.done=[];G.cur={};G.left=G.c.pt;for(const p of G.all){const h=[];const base=G.c.kind==='trap'?['w','w']:G.c.kind==='road'?['b','b']:['b','w'];const mx=Math.max(...G.all.map(z=>G.pts[z])),nh=G.c.hand+(G.c.help&&G.rn>1&&mx-G.pts[p]>=5?1:0);while(h.length<nh){const k=this.card(G,base[h.length]);if(!h.includes(k))h.push(k)}G.hand[p]=shuf(h)}G.dirty=1},
+  card(G,t){const l=RPK.filter(k=>RP[k].t!=='x'&&(!t||(t==='b'?RP[k].t==='b'||k==='spring':t==='w'?RP[k].t==='w':1)));let n=Math.random()*l.reduce((a,k)=>a+RP[k].w,0);for(const k of l)if((n-=RP[k].w)<=0)return k;return l[0]},
+  put(G){G.rn++;G.phase='put';G.hand={};G.done=[];G.cur={};G.left=G.c.pt;for(const p of G.all){const h=[];const base=G.c.kind==='trap'?['w','w']:G.c.kind==='road'?['b','b']:['b','w'];const mx=Math.max(...G.all.map(z=>G.pts[z])),nh=G.c.hand+(G.c.help&&G.rn>1&&mx-G.pts[p]>=5?1:0);while(h.length<nh){const k=this.card(G,base[h.length]);if(!h.includes(k))h.push(k)}
+      // 爆弾：ほかの部品が2個以上あるときから、1枚が爆弾に変わることがある。しばらく来ていない人には必ず来る
+      const bp={off:0,few:.2,std:.4,many:.75}[G.c.bm]||0,nb=G.nb=G.nb||{};if(bp&&G.pc.length>1){nb[p]=(nb[p]||0)+1;if(Math.random()<bp||nb[p]>(bp<.3?4:2)){nb[p]=0;const l=RBM.filter(k=>k!=='bomb5'||G.pc.length>7);let n=Math.random()*l.reduce((a,k)=>a+RP[k].w,0);h[h.length-1]=l.find(k=>(n-=RP[k].w)<=0)||'bomb'}}G.hand[p]=shuf(h)}G.dirty=1},
   run(G){G.phase='run';G.count=3.4;G.t=0;G.fn={};G.boo={};for(const p of G.all)G.P[p]={x:RST[G.st].s[0],y:RST[G.st].s[1],f:1,g:1,s:0};G.dirty=1},
   act(G,p,a){if(G.over||!G.all.includes(p))return false;
     if(a.k==='pos'&&G.phase==='put'){if(a.rn===G.rn&&!G.done.includes(p)&&G.hand[p]?.[a.i]&&Number.isFinite(a.x)&&Number.isFinite(a.y))G.cur[p]=[G.hand[p][a.i],a.x|0,a.y|0,(a.r|0)%4];return 2}
     if(a.k==='pos'){const o=G.P[p];if(G.phase!=='run'||a.rn!==G.rn||!Number.isFinite(a.x)||!Number.isFinite(a.y))return 2;o.x=a.x;o.y=a.y;o.f=a.f<0?-1:1;o.g=a.g?1:0;o.s=a.s|0;return 2}
     if(a.rn!==G.rn)return false;
     if(G.phase==='put'){if(G.done.includes(p))return false;const L=RST[G.st];if(a.k==='skip'){G.done.push(p);coEv(G,{k:'skip',p});return true}if(a.k!=='set')return false;const k=G.hand[p][a.i],x=a.x|0,y=a.y|0,r=(a.r|0)%4;if(!k||rCan(L,G.pc,k,x,y,r)){coEv(G,{k:'no',p});return 2}
-      if(k==='bomb'){const cs=rCells(k,0),d=G.pc.filter(q=>rCells(q.k,q.r).some(([c,e])=>cs.some(([f,h])=>f+x===c+q.x&&h+y===e+q.y)));G.pc=G.pc.filter(q=>!d.includes(q));coS(G,p,'bo',d.length);coEv(G,{k:'bomb',p,x,y,n:d.length})}else{G.pc.push({id:++G.pid,k,x,y,r,o:p,n:G.rn});coEv(G,{k:'set',p,x,y,pk:k})}
+      if(isBm(k)){const d=rBreak(G.pc,k,x,y);G.pc=G.pc.filter(q=>!d.includes(q));coS(G,p,'bo',d.length);coEv(G,{k:'bomb',p,x,y,pk:k,n:d.length,l:d.slice(0,9).map(q=>[q.k,q.o,q.x,q.y,q.r])})}else{G.pc.push({id:++G.pid,k,x,y,r,o:p,n:G.rn});coEv(G,{k:'set',p,x,y,pk:k})}
       G.done.push(p);return true}
     if(G.phase==='run'){if(a.k==='puff'){if(!G.c.boo||G.fn[p]?.d!==1||G.t-(G.boo[p]??-9)<4)return false;G.boo[p]=G.t;coS(G,p,'pu');coEv(G,{k:'puff',p,x:r2(+a.x||0),y:r2(+a.y||0),d:a.d<0?-1:1});return 2}
       if(G.count>0||G.fn[p])return false;const t=Math.max(0,Math.min(G.t+.3,+a.t||G.t));
@@ -183,4 +190,4 @@ GAMES.road={...coCommon,coop:0,rtq:true,nb:1,
   frame(G){return{c:r2(Math.max(0,G.count)),t:r2(G.t||0),rn:G.rn,ph:G.phase,lf:Math.ceil(Math.max(0,G.phase==='run'?G.c.tm-G.t:G.left)),pl:G.phase==='run'?G.all.filter(p=>!G.off.includes(p)).map(p=>{const o=G.P[p],f=G.fn[p];return[p,r2(o.x),r2(o.y),o.f,f?f.d?f.d===1?2:3:1:0,o.g,o.s|0]}):[],cu:G.phase==='put'&&G.c.see?G.all.filter(p=>G.cur[p]&&!G.done.includes(p)&&!G.off.includes(p)).map(p=>[p,...G.cur[p]]):[],ev:coEvs(G)}},
   view(G,p){return{g:'road',all:G.all,pts:G.pts,phase:G.phase,rn:G.rn,max:G.c.rounds,st:G.st,pc:G.pc,hand:G.phase==='put'&&!G.done.includes(p)?G.hand[p]||null:null,done:G.done,fn:G.phase==='put'?null:G.fn,gain:G.phase==='res'||G.over?G.gain:null,easy:G.easy,gone:G.phase==='res'?G.gone:null,mk:G.phase==='put'?G.mk:null,clip:G.phase==='res'?G.clip:null,log:G.phase==='res'||G.over?G.log:null}}
 };
-GAMES.road.aw=[['現場かんとく','ki',n=>`部品で${n}回アウトにした`],['一番乗り王','fs',n=>`${n}回一番乗りした`],['ゴールの達人','go',n=>`${n}回ゴールした`],['歯車コレクター','co',n=>`金の歯車を${n}個持ち帰った`],['夜のおばけ','pu',n=>`${n}回、息をふきかけた`],['ころび名人','de',n=>`${n}回アウトになった`]];
+GAMES.road.aw=[['現場かんとく','ki',n=>`部品で${n}回アウトにした`],['一番乗り王','fs',n=>`${n}回一番乗りした`],['ゴールの達人','go',n=>`${n}回ゴールした`],['歯車コレクター','co',n=>`金の歯車を${n}個持ち帰った`],['解体の親方','bo',n=>`部品を${n}個こわした`],['夜のおばけ','pu',n=>`${n}回、息をふきかけた`],['ころび名人','de',n=>`${n}回アウトになった`]];
